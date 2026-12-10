@@ -125,8 +125,12 @@ function roughness(n: number, r: () => number): number[] {
     }
     return sum / c
   }
-  // Broad dents plus fine fibers.
-  return raw.map((_, i) => Math.max(-1, Math.min(1, 2.6 * avg(raw2, i, 5) + 0.9 * avg(raw, i, 1))))
+  // Broad dents, fine fibers, and the odd sharp bite where a bristle skipped.
+  const bites = Array.from({ length: n }, () => (r() < 0.025 ? -(0.8 + r() * 1.4) : 0))
+  return raw.map((_, i) => {
+    const bite = bites.slice(Math.max(0, i - 2), i + 3).reduce((m, b) => Math.min(m, b), 0)
+    return Math.max(-1.6, Math.min(1, 2.4 * avg(raw2, i, 4) + 1.0 * avg(raw, i, 0) + bite))
+  })
 }
 
 const f = (n: number) => n.toFixed(1)
@@ -198,15 +202,15 @@ export function prepareBrush(route: Pt[], width: number, height: number, brush: 
     const dir = 0.32 + 1.0 * Math.abs(Math.sin(Math.atan2(-nx, ny) - Math.PI / 4))
     const press = 1 + 0.75 * Math.exp(-((t / 0.035) ** 2)) // brush pressed down at the start
     const turn = 1 + Math.min(0.55, k * 38) // slower, wetter on turns
-    const wobble = 1 + 0.12 * Math.sin(s / 41) + 0.07 * Math.sin(s / 97 + 1.3)
+    const wobble = 1 + 0.16 * Math.sin(s / 41) + 0.1 * Math.sin(s / 97 + 1.3) + 0.08 * Math.sin(s / 13 + 0.4)
     const lift = 1 - smoothstep(0.82, 0.93, t) // brush lifting off into dry strands
     return brush * dir * press * turn * wobble * Math.max(0, lift)
   })
-  // Smooth so the width changes like ink, not like noise.
+  // Only lightly smoothed, so the pressure changes stay abrupt.
   widths = widths.map((_, i) => {
     let sum = 0
     let n = 0
-    for (let j = Math.max(0, i - 6); j <= Math.min(widths.length - 1, i + 6); j++) {
+    for (let j = Math.max(0, i - 2); j <= Math.min(widths.length - 1, i + 2); j++) {
       sum += widths[j]
       n++
     }
@@ -250,13 +254,13 @@ export function prepareBrush(route: Pt[], width: number, height: number, brush: 
 
   // Dry streaks: a few long, uneven hairlines where the bristles ran dry.
   const streaks: Streak[] = []
-  for (let tries = 0; tries < 200 && streaks.length < 9; tries++) {
-    const from = Math.floor(bodyEnd * (0.12 + r() * 0.7))
-    const len = Math.floor((25 + r() * 60) * (1 + r()))
+  for (let tries = 0; tries < 400 && streaks.length < 22; tries++) {
+    const from = Math.floor(bodyEnd * (0.1 + Math.sqrt(r()) * 0.8)) // more as the ink runs out
+    const len = Math.floor((15 + r() * 70) * (1 + r()))
     const to = Math.min(bodyEnd - 1, from + len)
     const mid = Math.floor((from + to) / 2)
     if (widths[mid] < brush * 0.6) continue // only where there is enough ink body
-    streaks.push({ from, to, off: (r() - 0.5) * 0.7, w: 0.04 + r() * 0.08 })
+    streaks.push({ from, to, off: (r() - 0.5) * 0.8, w: 0.03 + r() ** 2 * 0.14 })
   }
 
   return { samples, widths, L, brush, bodyEnd, drops, edgeL: roughness(samples.length, r), edgeR: roughness(samples.length, r), streaks }
@@ -286,7 +290,7 @@ export function renderBrush(prep: BrushPrep, progress: number): BrushFrame {
       // Keep the opening press full; only the moving tip narrows.
       const atTip = done ? 0 : (1 - smoothstep(0, tipLen, toHead)) * smoothstep(0, tipLen * 1.5, p.s)
       const w = widths[i] * (1 - 0.3 * atTip) // a little narrower at the tip
-      const jag = 0.09 + 0.4 * atTip // and much rougher there
+      const jag = 0.16 + 0.4 * atTip // and much rougher there
       left.push((w / 2) * Math.max(0.15, 1 + jag * edgeL[i]))
       right.push((w / 2) * Math.max(0.15, 1 + jag * edgeR[i]))
     })

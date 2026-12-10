@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { motion, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react'
+import Seal, { SealFilter, SEAL_SIZE } from './Seal'
 import { prepareBrush, renderBrush, HOME_ROUTE, NARROW_ROUTE } from '../lib/brush'
 
 type Props = { progress: MotionValue<number> }
@@ -46,8 +47,8 @@ export default function Brushstroke({ progress }: Props) {
   const end = prep?.samples[prep.samples.length - 1]
   // The seal sits just past the end of the stroke, kept fully on screen.
   const seal = end && {
-    x: Math.min(end.x + 22, size.w - 44 - 16),
-    y: Math.max(16, Math.min(end.y - 84, size.h - 44 - 16)),
+    x: Math.min(end.x + 22, size.w - SEAL_SIZE - 16),
+    y: Math.max(16, Math.min(end.y - 84, size.h - SEAL_SIZE - 16)),
   }
 
   return (
@@ -55,11 +56,12 @@ export default function Brushstroke({ progress }: Props) {
       <defs>
         <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
           {/* ragged, absorbent-paper edge */}
-          <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="3" seed="8" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="4" result="rough" />
+          <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="4" seed="8" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" result="rough" />
           {/* a little bleed into the paper */}
-          <feGaussianBlur in="rough" stdDeviation="0.5" />
+          <feGaussianBlur in="rough" stdDeviation="0.25" />
         </filter>
+        <SealFilter />
       </defs>
       <g filter="url(#ink)">
         <path ref={inkRef} fill="var(--color-ink)" />
@@ -67,9 +69,8 @@ export default function Brushstroke({ progress }: Props) {
       </g>
       {seal && (
         <g transform={`translate(${seal.x} ${seal.y}) rotate(-4)`}>
-          <motion.g style={{ opacity: reduce ? 1 : sealOpacity, scale: reduce ? 1 : sealScale, transformOrigin: '22px 22px' }}>
-            <rect width="44" height="44" rx="4" fill="var(--color-seal)" />
-            <text x="22" y="29" textAnchor="middle" fontFamily="var(--font-display)" fontSize="18" fill="var(--sand-sand)">VZ</text>
+          <motion.g style={{ opacity: reduce ? 1 : sealOpacity, scale: reduce ? 1 : sealScale, transformOrigin: `${SEAL_SIZE / 2}px ${SEAL_SIZE / 2}px` }}>
+            <Seal />
           </motion.g>
         </g>
       )}
