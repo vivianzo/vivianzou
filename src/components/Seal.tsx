@@ -1,5 +1,5 @@
-/** The character carved into the seal. */
-export const SEAL_GLYPH = 'VZ'
+/** The character carved into the seal: Zou (邹). */
+export const SEAL_GLYPH = '邹'
 
 const SIZE = 60
 
@@ -52,11 +52,11 @@ export default function Seal() {
       <path d={INNER} fill="none" stroke="var(--color-bg-page)" strokeWidth={2.6} />
       <text
         x={SIZE / 2}
-        y={SIZE / 2 + 9}
+        y={SIZE / 2 + 12.5}
         textAnchor="middle"
-        fontFamily="var(--font-display)"
-        fontWeight={500}
-        fontSize={26}
+        fontFamily="'Noto Serif SC', 'Songti SC', serif"
+        fontWeight={900}
+        fontSize={36}
         fill="var(--color-bg-page)"
       >
         {SEAL_GLYPH}
