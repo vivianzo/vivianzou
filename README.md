@@ -1,8 +1,16 @@
-# React + Vite
+# vivianzou
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Personal website, v2. Soft Sand palette, Newsreader + Inter, and a hand-drawn
+thread that sews its way down the page as you scroll.
 
-Currently, two official plugins are available:
+```sh
+npm install
+npm run dev      # local dev server
+npm run build    # type-check + production build into dist/
+```
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- `src/styles/tokens.css` — colors and fonts (mirrors the Figma Foundations page)
+- `src/components/Thread.tsx` — the scroll-drawn thread
+- Deploys to GitHub Pages from `master` via `.github/workflows/deploy.yml`
+
+The previous version of the site lives on the [`archive/v1`](../../tree/archive/v1) branch.
