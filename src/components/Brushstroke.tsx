@@ -55,17 +55,25 @@ export default function Brushstroke({ progress }: Props) {
     <svg ref={svgRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
       <defs>
         <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
-          {/* ragged, absorbent-paper edge */}
-          <feTurbulence type="fractalNoise" baseFrequency="0.11" numOctaves="4" seed="8" result="noise" />
-          <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" result="rough" />
-          {/* a little bleed into the paper */}
-          <feGaussianBlur in="rough" stdDeviation="0.25" />
+          {/* irregular but crisp edge: low-frequency noise, so it reads as wet ink, not fur */}
+          <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="8" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="5" result="rough" />
+          {/* ink soaking into the paper: a faint, soft halo behind the stroke */}
+          <feGaussianBlur in="rough" stdDeviation="2.2" result="soak" />
+          <feComponentTransfer in="soak" result="halo">
+            <feFuncA type="linear" slope="0.22" />
+          </feComponentTransfer>
+          <feGaussianBlur in="rough" stdDeviation="0.45" result="body" />
+          <feMerge>
+            <feMergeNode in="halo" />
+            <feMergeNode in="body" />
+          </feMerge>
         </filter>
         <SealFilter />
       </defs>
       <g filter="url(#ink)">
         <path ref={inkRef} fill="var(--color-ink)" />
-        <path ref={dryRef} fill="var(--color-bg-page)" opacity={0.85} />
+        <path ref={dryRef} fill="var(--color-bg-page)" />
       </g>
       {seal && (
         <g transform={`translate(${seal.x} ${seal.y}) rotate(-4)`}>

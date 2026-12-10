@@ -129,7 +129,7 @@ function roughness(n: number, r: () => number): number[] {
   const bites = Array.from({ length: n }, () => (r() < 0.025 ? -(0.8 + r() * 1.4) : 0))
   return raw.map((_, i) => {
     const bite = bites.slice(Math.max(0, i - 2), i + 3).reduce((m, b) => Math.min(m, b), 0)
-    return Math.max(-1.6, Math.min(1, 2.4 * avg(raw2, i, 4) + 1.0 * avg(raw, i, 0) + bite))
+    return Math.max(-1.6, Math.min(1, 2.6 * avg(raw2, i, 5) + 0.5 * avg(raw, i, 1) + bite))
   })
 }
 
@@ -290,7 +290,7 @@ export function renderBrush(prep: BrushPrep, progress: number): BrushFrame {
       // Keep the opening press full; only the moving tip narrows.
       const atTip = done ? 0 : (1 - smoothstep(0, tipLen, toHead)) * smoothstep(0, tipLen * 1.5, p.s)
       const w = widths[i] * (1 - 0.3 * atTip) // a little narrower at the tip
-      const jag = 0.16 + 0.4 * atTip // and much rougher there
+      const jag = 0.1 + 0.4 * atTip // and much rougher there
       left.push((w / 2) * Math.max(0.15, 1 + jag * edgeL[i]))
       right.push((w / 2) * Math.max(0.15, 1 + jag * edgeR[i]))
     })
@@ -331,7 +331,11 @@ export function renderBrush(prep: BrushPrep, progress: number): BrushFrame {
     let run: Sample[] = []
     let runW: number[] = []
     const flush = () => {
-      if (run.length > 3) parts.push(outline(run, runW, runW, st.off * brush * 1.4))
+      if (run.length > 3) {
+        // taper both ends to a point, like the tip of a single bristle clump
+        const tapered = runW.map((w, j) => w * Math.sqrt(Math.sin((Math.PI * (j + 0.5)) / runW.length)))
+        parts.push(outline(run, tapered, tapered, st.off * brush * 1.4))
+      }
       run = []
       runW = []
     }
