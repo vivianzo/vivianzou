@@ -1,0 +1,25 @@
+/* Soft Sand — mirrors the variables in the Figma file (Foundations page). */
+:root {
+  /* palette */
+  --sand-mist: #edede9;
+  --sand-sand: #f5ebe0;
+  --sand-linen: #e3d5ca;
+  --sand-stone: #d6ccc2;
+  --sand-clay: #d5bdaf;
+  --sand-taupe: #6f5a4a;
+  --sand-espresso: #3a302a;
+
+  /* roles */
+  --color-bg-page: var(--sand-sand);
+  --color-bg-alt: var(--sand-mist);
+  --color-surface-card: var(--sand-linen);
+  --color-border-default: var(--sand-stone);
+  --color-accent-soft: var(--sand-clay);
+  --color-thread: var(--sand-taupe);
+  --color-text-link: var(--sand-taupe);
+  --color-text-primary: var(--sand-espresso);
+
+  /* type */
+  --font-display: 'Newsreader', Georgia, serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
