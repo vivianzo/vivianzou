@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { animate, motion, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import Seal, { SealFilter, SEAL_SIZE, STAMPS } from './Seal'
 import { prepareBrush, renderBrush, HOME_ROUTE, NARROW_ROUTE } from '../lib/brush'
+import { StrokeReveal } from '../lib/reveal'
 
 type Props = {
   /** How much of the stroke is drawn, 0 → 1. */
@@ -30,6 +31,7 @@ const INK_FILTER = `
 export default function Brushstroke({ progress, stamp, onReady }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const finishedRef = useRef<HTMLCanvasElement | null>(null)
+  const revealRef = useRef<StrokeReveal | null>(null)
   const inkRef = useRef('#3a302a')
   const [size, setSize] = useState({ w: 0, h: 0 })
   const reduce = useReducedMotion()
@@ -71,9 +73,7 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
   // Sharp on high-density screens, but capped so a big retina canvas stays cheap.
   const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1)
 
-  // Each frame: fill the stroke so far (with a ragged tip where the brush is),
-  // then keep only the finished, textured stroke inside it. A path fill and one
-  // bitmap copy per frame, which the GPU handles easily in every browser.
+  // Each frame uncovers a little more of the finished, textured stroke.
   const draw = (progressNow: number) => {
     // With reduced motion the stroke is always drawn complete.
     const v = reduce ? 1 : progressNow
@@ -81,31 +81,32 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
     const ctx = canvas?.getContext('2d')
     if (!prep || !canvas || !ctx) return
     const finished = finishedRef.current
-    ctx.globalCompositeOperation = 'source-over'
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    if (v <= 0) return
-    // Done: the whole textured stroke, bleed included, with nothing clipped.
+    if (v <= 0 || (finished && v >= 1) || !finished) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
+      ctx.globalCompositeOperation = 'source-over'
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+    }
+    if (v <= 0) {
+      revealRef.current?.reset()
+      return
+    }
+    // Done: the whole textured stroke.
     if (finished && v >= 1) {
       ctx.drawImage(finished, 0, 0, canvas.width, canvas.height)
       return
     }
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const shape = new Path2D(renderBrush(prep, v).ink)
     // No texture yet (just resized, or it failed to render): plain ink for now.
     if (!finished) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.fillStyle = inkRef.current
-      ctx.fill(shape)
+      ctx.fill(new Path2D(renderBrush(prep, v).ink))
       return
     }
-    ctx.fill(shape)
-    // a little wider than the stroke, so the rough edges and bleed show
-    ctx.lineWidth = 7
-    ctx.lineJoin = 'round'
-    ctx.stroke(shape)
-    ctx.setTransform(1, 0, 0, 1, 0, 0)
-    ctx.globalCompositeOperation = 'source-in'
-    ctx.drawImage(finished, 0, 0, canvas.width, canvas.height)
+    const reveal = (revealRef.current ??= new StrokeReveal(prep, finished, dpr))
+    const headS = v * prep.L
+    if (headS < reveal.head) reveal.reset() // went backwards, e.g. restarted
+    reveal.advance(headS)
+    reveal.paint(ctx)
   }
   // Callbacks that run later (image loads) always use the latest draw and onReady.
   const drawRef = useRef(draw)
@@ -121,6 +122,7 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
     if (!prep) return
     let cancelled = false
     finishedRef.current = null // the old texture no longer matches the stroke
+    revealRef.current = null
     const css = getComputedStyle(document.documentElement)
     const ink = css.getPropertyValue('--color-ink').trim() || '#3a302a'
     inkRef.current = ink
@@ -137,6 +139,7 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
       bitmap.height = Math.round(size.h * dpr)
       bitmap.getContext('2d')?.drawImage(img, 0, 0, bitmap.width, bitmap.height)
       finishedRef.current = bitmap
+      revealRef.current = null
       drawRef.current(progress.get())
       onReadyRef.current?.()
     }
@@ -164,10 +167,7 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
       animate(stamp, 1, { duration: 0.22, ease: [0.3, 0, 0.2, 1] })
     }
   }
-  // Starts at 0.4%, which can't be seen on the paper but makes the browser render
-  // the seal's texture at load. At 0 it would render the moment it's stamped,
-  // and that frame would stutter.
-  const sealOpacity = useTransform(stamp, [0, 0.35], [0.004, 1])
+  const sealOpacity = useTransform(stamp, [0, 0.35], [0, 1])
   const sealScale = useTransform(stamp, [0, 1], [1.4, 1])
 
   const end = prep?.samples[prep.samples.length - 1]
