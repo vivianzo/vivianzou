@@ -1,4 +1,4 @@
-/* Soft Sand — mirrors the variables in the Figma file (Foundations page). */
+/* Soft Sand: mirrors the Figma file (Foundations page, and the Final board's light and dark frames). */
 :root {
   /* palette */
   --sand-mist: #edede9;
@@ -8,19 +8,48 @@
   --sand-clay: #d5bdaf;
   --sand-taupe: #6f5a4a;
   --sand-espresso: #3a302a;
+  --night-ink: #1b1816;
+  --night-card: #403933;
+  --night-paper: #f4ebe0;
+  --night-taupe: #bdad9e;
+  --vermilion: #a3473a;
+  --vermilion-deep: #7a332a;
 
-  /* roles */
+  /* roles: light (default) */
+  color-scheme: light;
   --color-bg-page: var(--sand-sand);
-  --color-bg-alt: var(--sand-mist);
   --color-surface-card: var(--sand-linen);
-  --color-border-default: var(--sand-stone);
+  --color-border-default: rgb(58 48 42 / 0.17);
   --color-accent-soft: var(--sand-clay);
-  --color-ink: var(--sand-espresso);
-  --color-seal: #a3473a;
-  --color-text-link: var(--sand-taupe);
   --color-text-primary: var(--sand-espresso);
+  --color-text-secondary: var(--sand-taupe);
+  --color-text-link: var(--sand-taupe);
+  /* the ink in the artwork (swirls, mountains, skyline) */
+  --color-ink: var(--sand-espresso);
+  /* how strongly the ink artwork shows (the swirls read as a faint smoke on dark) */
+  --ink-strength: 1;
+  --color-seal: var(--vermilion);
+  --color-ribbon: var(--vermilion);
+  --color-ribbon-shade: var(--vermilion-deep);
+  /* paper grain: off in light, the design's faint white noise in dark */
+  --grain-opacity: 0;
 
   /* type */
   --font-display: 'Newsreader', Georgia, serif;
   --font-body: 'Inter', system-ui, sans-serif;
+  --font-calligraphy: 'Zhi Mang Xing', 'Kaiti SC', 'STKaiti', serif;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg-page: var(--night-ink);
+  --color-surface-card: var(--night-card);
+  --color-border-default: rgb(244 235 224 / 0.1);
+  --color-accent-soft: var(--night-card);
+  --color-text-primary: var(--night-paper);
+  --color-text-secondary: var(--night-taupe);
+  --color-text-link: var(--night-taupe);
+  --color-ink: var(--sand-sand);
+  --ink-strength: 0.4;
+  --grain-opacity: 0.06;
 }

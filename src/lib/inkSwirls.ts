@@ -159,6 +159,8 @@ type InkSwirlsOptions = {
   images: Record<InkImage, HTMLImageElement>
   /** RGB, 0–1. */
   inkColor: [number, number, number]
+  /** Multiplies every swirl's opacity: 1 on paper, lower on dark where the ink is a faint smoke. */
+  inkStrength: number
   reducedMotion: boolean
   /** Called if the GPU can't be set up again after a lost context. */
   onFail?: () => void
@@ -223,6 +225,13 @@ export class InkSwirls {
     this.visible = v
     if (v) this.start()
     else this.stop()
+  }
+
+  /** Recolor the ink (e.g. for a theme change). */
+  setInk(color: [number, number, number], strength: number) {
+    this.opts.inkColor = color
+    this.opts.inkStrength = strength
+    if (!this.running) this.renderStill()
   }
 
   setReducedMotion(r: boolean) {
@@ -575,7 +584,7 @@ export class InkSwirls {
       gl.uniform4f(draw.u.rect, ...r)
       gl.uniform4f(draw.u.quad, r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad)
       gl.uniform1f(draw.u.flow, still ? 0 : sw.flow)
-      gl.uniform1f(draw.u.opacity, sw.opacity)
+      gl.uniform1f(draw.u.opacity, sw.opacity * this.opts.inkStrength)
       gl.uniform1f(draw.u.blur, sw.blur)
       gl.uniform1f(draw.u.carried, sw.carried)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
