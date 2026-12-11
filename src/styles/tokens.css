@@ -15,7 +15,8 @@
   --color-surface-card: var(--sand-linen);
   --color-border-default: var(--sand-stone);
   --color-accent-soft: var(--sand-clay);
-  --color-thread: var(--sand-taupe);
+  --color-ink: var(--sand-espresso);
+  --color-seal: #a3473a;
   --color-text-link: var(--sand-taupe);
   --color-text-primary: var(--sand-espresso);
 
