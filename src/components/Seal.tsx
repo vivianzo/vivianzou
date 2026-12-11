@@ -1,25 +1,18 @@
 const SIZE = 60
 
-type Shape = 'square' | 'round' | 'tall'
+type Shape = 'square' | 'round'
 
 export type Stamp = {
   /** Read out by screen readers. */
   label: string
   shape: Shape
-  /**
-   * carved: the motif is cut away, so it shows the paper through red (白文).
-   * raised: the motif stands up, so it prints red on the paper (朱文).
-   */
-  style: 'carved' | 'raised'
-  /** A character, or the plum blossom drawing. */
+  /** A character, or the plum blossom drawing. Carved, so it shows the paper through the red. */
   motif: string | 'blossom'
 }
 
 export const STAMPS: Stamp[] = [
-  { label: 'Zou (邹), my last name', shape: 'square', style: 'carved', motif: '邹' },
-  { label: 'a plum blossom', shape: 'round', style: 'carved', motif: 'blossom' },
-  { label: 'ink (墨)', shape: 'square', style: 'raised', motif: '墨' },
-  { label: 'code (码)', shape: 'tall', style: 'raised', motif: '码' },
+  { label: 'Zou (邹), my last name', shape: 'square', motif: '邹' },
+  { label: 'a plum blossom', shape: 'round', motif: 'blossom' },
 ]
 
 /** Deterministic jitter, so each seal's chipped edge is the same on every visit. */
@@ -67,11 +60,10 @@ function chippedCircle(r: number, amount: number, seed: number) {
 
 function outlines(shape: Shape) {
   if (shape === 'round') return { outer: chippedCircle(30, 2.4, 3), inner: chippedCircle(24.5, 1.2, 70) }
-  if (shape === 'tall') return { outer: chippedRect(8, 0, 52, 60, 2.2, 9), inner: chippedRect(12.5, 4.5, 47.5, 55.5, 1.2, 40) }
   return { outer: chippedRect(0, 0, SIZE, SIZE, 2.4, 1), inner: chippedRect(5, 5, 55, 55, 1.4, 50) }
 }
 
-const OUTLINES = Object.fromEntries((['square', 'round', 'tall'] as Shape[]).map((s) => [s, outlines(s)])) as Record<Shape, ReturnType<typeof outlines>>
+const OUTLINES = Object.fromEntries((['square', 'round'] as Shape[]).map((s) => [s, outlines(s)])) as Record<Shape, ReturnType<typeof outlines>>
 
 /** A plum blossom (梅花): five round petals, with a center and stamens left in red. */
 function Blossom({ petal, center }: { petal: string; center: string }) {
@@ -110,20 +102,13 @@ export default function Seal({ stamp }: { stamp: Stamp }) {
   const { outer, inner } = OUTLINES[stamp.shape]
   const red = 'var(--color-seal)'
   const paper = 'var(--color-bg-page)'
-  const carved = stamp.style === 'carved'
-  const motifColor = carved ? paper : red
   return (
     <g filter="url(#seal-wear)">
-      {carved ? (
-        <>
-          <path d={outer} fill={red} />
-          <path d={inner} fill="none" stroke={paper} strokeWidth={2.6} />
-        </>
-      ) : (
-        <path d={outer} fill="none" stroke={red} strokeWidth={3.6} />
-      )}
+      <path d={outer} fill={red} />
+      {/* the carved-out border and motif show the paper through */}
+      <path d={inner} fill="none" stroke={paper} strokeWidth={2.6} />
       {stamp.motif === 'blossom' ? (
-        <Blossom petal={motifColor} center={carved ? red : paper} />
+        <Blossom petal={paper} center={red} />
       ) : (
         <text
           x={SIZE / 2}
@@ -131,8 +116,8 @@ export default function Seal({ stamp }: { stamp: Stamp }) {
           textAnchor="middle"
           fontFamily="'Noto Serif SC', 'Songti SC', serif"
           fontWeight={900}
-          fontSize={stamp.shape === 'tall' ? 32 : 36}
-          fill={motifColor}
+          fontSize={36}
+          fill={paper}
         >
           {stamp.motif}
         </text>
