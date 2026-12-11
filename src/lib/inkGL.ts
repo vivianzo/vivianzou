@@ -5,9 +5,6 @@
  * is no work on the CPU while it animates.
  */
 
-/** A brush position before the start of the stroke, so nothing is shown. */
-const NEVER_SHOWN = 1e6
-
 const VERTEX = `#version 300 es
 void main() {
   // one triangle that covers the whole canvas
@@ -55,9 +52,16 @@ export class InkReveal {
       return s
     }
     const program = gl.createProgram()!
-    gl.attachShader(program, shader(gl.VERTEX_SHADER, VERTEX))
-    gl.attachShader(program, shader(gl.FRAGMENT_SHADER, FRAGMENT))
+    const vs = shader(gl.VERTEX_SHADER, VERTEX)
+    const fs = shader(gl.FRAGMENT_SHADER, FRAGMENT)
+    gl.attachShader(program, vs)
+    gl.attachShader(program, fs)
     gl.linkProgram(program)
+    // The linked program keeps what it needs.
+    gl.detachShader(program, vs)
+    gl.detachShader(program, fs)
+    gl.deleteShader(vs)
+    gl.deleteShader(fs)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'program')
     this.program = program
     gl.useProgram(program)
@@ -73,11 +77,11 @@ export class InkReveal {
 
   /**
    * Load the finished stroke (at device pixels) and its arrival-time map (at CSS
-   * pixels, `w` × `h`). Resolves once the GPU has actually finished with them:
+   * pixels, `w` × `h`), and draw it with the brush at `head`. Resolves once the GPU has actually finished with them:
    * uploads run later on the GPU, so starting the animation straight away would
    * make its first frames wait for them.
    */
-  load(finished: TexImageSource, arrival: Float32Array, w: number, h: number): Promise<void> {
+  load(finished: TexImageSource, arrival: Float32Array, w: number, h: number, head: number): Promise<void> {
     const gl = this.gl
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, this.inkTex)
@@ -92,8 +96,9 @@ export class InkReveal {
     // Smooth between pixels where the GPU can filter float textures.
     params(gl, gl.getExtension('OES_texture_float_linear') ? gl.LINEAR : gl.NEAREST)
 
-    // Draw once (nothing shown yet), then wait, without blocking, for the GPU to get past it.
-    this.draw(-NEVER_SHOWN)
+    // Draw where the brush is now (so a reload after a resize doesn't flash), then
+    // wait, without blocking, for the GPU to get past it.
+    this.draw(head)
     const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0)
     gl.flush()
     return new Promise((resolve) => {

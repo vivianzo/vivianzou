@@ -10,8 +10,12 @@ type Props = {
   progress: MotionValue<number>
   /** The seal being pressed onto the paper, 0 → 1. */
   stamp: MotionValue<number>
-  /** Called once the stroke is ready to draw, so the animation can start without a hitch. */
-  onReady?: () => void
+  /**
+   * Called whenever the stroke has been (re)loaded and is ready to draw, so the
+   * animation can start without a hitch. `animated` is false when the browser
+   * can only show the finished stroke.
+   */
+  onReady?: (animated: boolean) => void
 }
 
 /** Room at the top of the page left free for the header, in px. */
@@ -27,6 +31,10 @@ const INK_FILTER = `
   <feGaussianBlur in="rough" stdDeviation="0.45" result="body"/>
   <feMerge><feMergeNode in="halo"/><feMergeNode in="body"/></feMerge>
 </filter>`
+
+function readRatio() {
+  return typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1
+}
 
 /**
  * The finished stroke, with its texture, as a bitmap at device pixels. If the
@@ -78,8 +86,22 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
   const loadedRef = useRef<number | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const reduce = useReducedMotion()
+  // Without WebGL 2 the finished stroke is drawn on a fresh 2D canvas instead: a
+  // canvas that has handed out a WebGL context can't give a 2D one.
+  const [mode, setMode] = useState<'gl' | '2d'>('gl')
+  // Bumped when a lost WebGL context comes back, to load the stroke again.
+  const [glVersion, setGlVersion] = useState(0)
   // Sharp on high-density screens, but capped so a big retina canvas stays cheap.
-  const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1)
+  const [ratio, setRatio] = useState(readRatio)
+  const dpr = Math.min(2, ratio)
+
+  // Follow the window onto a screen of a different density.
+  useEffect(() => {
+    const mq = window.matchMedia(`(resolution: ${ratio}dppx)`)
+    const update = () => setRatio(readRatio())
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [ratio])
 
   // Measure right away, then wait for resizing to settle before rebuilding the stroke.
   useLayoutEffect(() => {
@@ -103,22 +125,41 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
       ro.disconnect()
       window.clearTimeout(timer)
     }
-  }, [])
+  }, [mode])
 
-  // One GPU renderer for the canvas's lifetime.
+  // One GPU renderer for the canvas's lifetime, made again if the context is lost
+  // and comes back (a reset GPU, or a phone reclaiming a background tab).
   useLayoutEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
-    try {
-      glRef.current = InkReveal.create(canvas)
-    } catch {
-      glRef.current = null
+    if (!canvas || mode !== 'gl') return
+    const start = () => {
+      try {
+        glRef.current = InkReveal.create(canvas)
+      } catch {
+        glRef.current = null
+      }
+      if (!glRef.current) setMode('2d')
     }
+    const lost = (e: Event) => {
+      e.preventDefault() // ask the browser to restore it
+      glRef.current = null
+      loadedRef.current = null
+    }
+    const restored = () => {
+      start()
+      setGlVersion((n) => n + 1)
+    }
+    canvas.addEventListener('webglcontextlost', lost)
+    canvas.addEventListener('webglcontextrestored', restored)
+    start()
     return () => {
+      canvas.removeEventListener('webglcontextlost', lost)
+      canvas.removeEventListener('webglcontextrestored', restored)
       glRef.current?.dispose()
       glRef.current = null
+      loadedRef.current = null
     }
-  }, [])
+  }, [mode])
 
   const prep = useMemo(() => {
     if (!size.w || !size.h) return null
@@ -129,18 +170,24 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
     return prepareBrush(route, size.w, size.h, brush)
   }, [size])
 
+  /** Where the brush is, for a stroke `L` long. */
+  const headAt = (progressNow: number, L: number) => {
+    // With reduced motion the stroke is always drawn complete.
+    const v = reduce ? 1 : progressNow
+    return v >= 1 ? NEVER * 2 : v * L
+  }
   const draw = (progressNow: number) => {
     const gl = glRef.current
     const L = loadedRef.current
     if (!gl || L === null) return
-    // With reduced motion the stroke is always drawn complete.
-    const v = reduce ? 1 : progressNow
-    gl.draw(v >= 1 ? NEVER * 2 : v * L)
+    gl.draw(headAt(progressNow, L))
   }
+  const headRef = useRef(headAt)
   const drawRef = useRef(draw)
   const onReadyRef = useRef(onReady)
   useLayoutEffect(() => {
     drawRef.current = draw
+    headRef.current = headAt
     onReadyRef.current = onReady
   })
 
@@ -150,24 +197,35 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
     if (!prep) return
     let cancelled = false
     const { w, h } = size
-    paintFinished(prep, w, h, dpr).then(async (finished) => {
+    const show = async () => {
+      const finished = await paintFinished(prep, w, h, dpr)
       if (cancelled) return
-      const gl = glRef.current
+      const gl = mode === 'gl' ? glRef.current : null
       if (gl) {
-        await gl.load(finished, buildTimeMap(prep, w, h), w, h)
+        const L = strokeEnd(prep)
+        // From here on, the change handler draws against the new textures.
+        loadedRef.current = L
+        await gl.load(finished, buildTimeMap(prep, w, h), w, h, headRef.current(progress.get(), L))
         if (cancelled) return
-        loadedRef.current = strokeEnd(prep)
         drawRef.current(progress.get())
-      } else {
+        onReadyRef.current?.(true)
+      } else if (mode === '2d') {
         // No WebGL 2: show the finished stroke without the animation.
         canvasRef.current?.getContext('2d')?.drawImage(finished, 0, 0)
+        onReadyRef.current?.(false)
       }
-      onReadyRef.current?.()
+    }
+    show().catch(() => {
+      if (cancelled) return
+      // Something went wrong on the GPU: fall back to the still stroke, and if
+      // that's what failed, still let the page finish.
+      if (mode === 'gl') setMode('2d')
+      else onReadyRef.current?.(false)
     })
     return () => {
       cancelled = true
     }
-  }, [prep, size, dpr, progress])
+  }, [prep, size, dpr, progress, mode, glVersion])
 
   useMotionValueEvent(progress, 'change', (v) => !reduce && draw(v))
   // Resizing clears the canvas: redraw right away (stretched) until the new stroke is ready.
@@ -197,6 +255,7 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
   return (
     <>
       <canvas
+        key={mode}
         ref={canvasRef}
         aria-hidden="true"
         width={Math.round(size.w * dpr)}
@@ -209,7 +268,9 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
         <motion.button
           type="button"
           onClick={next}
-          disabled={!stamped && !reduce}
+          disabled={!stamped}
+          // Not announced until it has been stamped.
+          aria-hidden={!stamped}
           aria-label={`Seal: ${STAMPS[which].label}. Press for another.`}
           title="Another seal"
           style={{
@@ -222,9 +283,9 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
             padding: 0,
             border: 0,
             background: 'none',
-            cursor: stamped || reduce ? 'pointer' : 'default',
+            cursor: stamped ? 'pointer' : 'default',
             rotate: -4,
-            opacity: reduce ? 1 : sealOpacity,
+            opacity: sealOpacity,
             scale: reduce ? 1 : sealScale,
             willChange: 'transform, opacity',
           }}
