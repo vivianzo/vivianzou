@@ -2,11 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import swirlUrl from '../assets/swirl.webp'
 import wispUrl from '../assets/wisp.webp'
 import { InkSwirls as Engine, SWIRLS, type InkImage } from '../lib/inkSwirls'
+import { useTheme } from '../lib/theme'
 
 const URLS: Record<InkImage, string> = { swirl: swirlUrl, wisp: wispUrl }
 
-/** --color-ink (espresso), 0–1. */
-const INK: [number, number, number] = [0x3a / 255, 0x30 / 255, 0x2a / 255]
+/** The theme's ink: --color-ink as RGB 0–1 (espresso in light, sand in dark) and --ink-strength. */
+function themeInk(): { inkColor: [number, number, number]; inkStrength: number } {
+  const css = getComputedStyle(document.documentElement)
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(css.getPropertyValue('--color-ink').trim())
+  const inkColor: [number, number, number] = m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [0x3a / 255, 0x30 / 255, 0x2a / 255]
+  const s = parseFloat(css.getPropertyValue('--ink-strength'))
+  const inkStrength = Number.isFinite(s) ? s : 1
+  return { inkColor, inkStrength }
+}
 
 function load(src: string) {
   const img = new Image()
@@ -21,6 +29,13 @@ function load(src: string) {
 export default function InkSwirls() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [fallback, setFallback] = useState(false)
+  const engineRef = useRef<Engine | null>(null)
+  const theme = useTheme()
+
+  useEffect(() => {
+    const { inkColor, inkStrength } = themeInk()
+    engineRef.current?.setInk(inkColor, inkStrength)
+  }, [theme])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -35,7 +50,7 @@ export default function InkSwirls() {
       .then(([swirl, wisp]) => {
         if (cancelled) return
         try {
-          engine = new Engine(canvas, { images: { swirl, wisp }, inkColor: INK, reducedMotion: motion.matches, onFail: () => setFallback(true) })
+          engine = new Engine(canvas, { images: { swirl, wisp }, ...themeInk(), reducedMotion: motion.matches, onFail: () => setFallback(true) })
         } catch {
           setFallback(true)
           return
@@ -46,6 +61,7 @@ export default function InkSwirls() {
         resize.observe(canvas)
         onScreen = new IntersectionObserver(([e]) => engine?.setVisible(e.isIntersecting))
         onScreen.observe(canvas)
+        engineRef.current = engine
         engine.start()
       })
       .catch(() => {
@@ -60,6 +76,7 @@ export default function InkSwirls() {
       resize?.disconnect()
       onScreen?.disconnect()
       engine?.destroy()
+      engineRef.current = null
     }
   }, [])
 
@@ -74,7 +91,7 @@ export default function InkSwirls() {
               key={i}
               src={URLS[s.image]}
               alt=""
-              style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, opacity: s.opacity, mixBlendMode: 'multiply' }}
+              style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, opacity: s.opacity * (theme === 'dark' ? 0.4 : 1), ...(theme === 'dark' ? { filter: 'invert(1)', mixBlendMode: 'screen' } : { mixBlendMode: 'multiply' }) }}
             />
           )
         })}
