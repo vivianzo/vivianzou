@@ -13,6 +13,40 @@ export const NEVER = 1e6
  */
 const BRISTLES = [0.1, 0.5, 0.75, 1, 0.6, 0.85, 0.3]
 
+/** Where the brush starts to lift, as a fraction of the stroke. */
+const LIFT = 0.85
+/** How much faster the brush is moving by the time it leaves the paper. */
+const LIFT_SPEED = 3.5
+
+/**
+ * The brush speeds up as it lifts: past LIFT, the stroke is only thin, broken
+ * strands, so at an even pace the end would crawl through bare paper. Maps a
+ * distance along the stroke to the brush position at which it's drawn.
+ */
+function liftTime(L: number) {
+  const a = L * LIFT
+  const span = L - a
+  // ∫ 1 / speed, with speed easing from 1 up to LIFT_SPEED
+  const N = 256
+  const table = new Float32Array(N + 1)
+  for (let i = 1; i <= N; i++) {
+    const u = (i - 0.5) / N
+    const speed = 1 + (LIFT_SPEED - 1) * u * u * (3 - 2 * u)
+    table[i] = table[i - 1] + span / N / speed
+  }
+  return (s: number) => {
+    if (s <= a) return s
+    const f = (Math.min(s, L) - a) / span * N
+    const i = Math.min(N - 1, Math.floor(f))
+    return a + table[i] + (table[i + 1] - table[i]) * (f - i) + Math.max(0, s - L)
+  }
+}
+
+/** How far the brush travels, in the units of the time map, to paint the whole stroke. */
+export function strokeEnd(prep: BrushPrep) {
+  return liftTime(prep.L)(prep.L)
+}
+
 /** Deterministic noise in [-1, 1] per pixel, for a fibrous edge on the front. */
 function grain(x: number, y: number) {
   const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453
@@ -33,6 +67,7 @@ export function buildTimeMap(prep: BrushPrep, width: number, height: number): Fl
   const time = new Float32Array(width * height).fill(NEVER)
   const dist = new Float32Array(width * height).fill(Infinity)
   const reach = brush * 0.6
+  const lift = liftTime(L)
   const lead = (u: number) => {
     const f = ((Math.max(-1, Math.min(1, u)) + 1) / 2) * (BRISTLES.length - 1)
     const i = Math.min(BRISTLES.length - 2, Math.floor(f))
@@ -65,7 +100,7 @@ export function buildTimeMap(prep: BrushPrep, width: number, height: number): Fl
         dist[k] = d
         // which side of the stroke, and how far across it: -1 … 1
         const u = (dx * -aby + dy * abx) / len / R
-        time[k] = a.s + t * len - lead(u) + grain(x, y) * 1.5
+        time[k] = lift(a.s + t * len) - lead(u) + grain(x, y) * 1.5
       }
     }
   }
@@ -74,7 +109,7 @@ export function buildTimeMap(prep: BrushPrep, width: number, height: number): Fl
   // tip as the brush starts to move, instead of appearing all at once.
   disc(samples[0].x, samples[0].y, widths[0] * 0.62 + MARGIN, 0, 0.7)
   // Splatter appears as the brush passes it; the flick past the end, at the end.
-  for (const d of drops) disc(d.x, d.y, Math.max(d.rx, d.ry) + 3, d.s < L ? d.s : L)
+  for (const d of drops) disc(d.x, d.y, Math.max(d.rx, d.ry) + 3, lift(Math.min(d.s, L)))
 
   function disc(cx: number, cy: number, r: number, s: number, spread = 0) {
     const x0 = Math.max(0, Math.floor(cx - r))

@@ -10,8 +10,8 @@ export default function App() {
   const [ready, setReady] = useState(false)
 
   // Paint the stroke once on load. The brush is already moving in the first frame
-  // (an ease-in from rest reads as a hitch right after the press), keeps a nearly
-  // even pace, and eases off only a little at the lift. The seal follows.
+  // (an ease-in from rest reads as a hitch right after the press) and keeps a
+  // nearly even pace; it speeds up as it lifts off (see timeMap). The seal follows.
   useEffect(() => {
     if (!ready) return
     if (reduce) {
@@ -21,7 +21,7 @@ export default function App() {
     }
     const delay = 0.15
     const duration = 3
-    const stroke = animate(progress, 1, { duration, delay, ease: [0.3, 0.2, 0.6, 0.9] })
+    const stroke = animate(progress, 1, { duration, delay, ease: [0.3, 0.2, 0.65, 0.8] })
     const seal = animate(stamp, 1, { duration: 0.22, delay: delay + duration + 0.08, ease: [0.3, 0, 0.2, 1] })
     return () => {
       stroke.stop()

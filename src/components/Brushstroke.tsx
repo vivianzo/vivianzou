@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { animate, motion, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import Seal, { SealFilter, SEAL_SIZE, STAMPS } from './Seal'
 import { prepareBrush, renderBrush, HOME_ROUTE, NARROW_ROUTE, type BrushPrep } from '../lib/brush'
-import { buildTimeMap, NEVER } from '../lib/timeMap'
+import { buildTimeMap, strokeEnd, NEVER } from '../lib/timeMap'
 import { InkReveal } from '../lib/inkGL'
 
 type Props = {
@@ -74,7 +74,7 @@ function paintFinished(prep: BrushPrep, w: number, h: number, dpr: number): Prom
 export default function Brushstroke({ progress, stamp, onReady }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const glRef = useRef<InkReveal | null>(null)
-  /** Length of the stroke whose textures are loaded, once they are. */
+  /** How far the brush travels to paint the loaded stroke, once its textures are loaded. */
   const loadedRef = useRef<number | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const reduce = useReducedMotion()
@@ -156,7 +156,7 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
       if (gl) {
         await gl.load(finished, buildTimeMap(prep, w, h), w, h)
         if (cancelled) return
-        loadedRef.current = prep.L
+        loadedRef.current = strokeEnd(prep)
         drawRef.current(progress.get())
       } else {
         // No WebGL 2: show the finished stroke without the animation.
