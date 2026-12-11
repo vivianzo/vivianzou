@@ -5,9 +5,9 @@ export default function ThemeToggle() {
   const theme = useTheme()
   return (
     <button type="button" className="theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Dark mode" aria-pressed={theme === 'dark'}>
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden>
-        <circle cx="8" cy="8" r="6.75" fill="none" stroke="currentColor" strokeWidth="1.5" />
-        <path d="M8 1.25a6.75 6.75 0 0 1 0 13.5z" fill="currentColor" />
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
+        <circle cx="11" cy="11" r="8.3" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M11 2.7a8.3 8.3 0 0 1 0 16.6z" fill="currentColor" />
       </svg>
     </button>
   )

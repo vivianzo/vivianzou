@@ -49,20 +49,17 @@ a:hover { color: var(--color-text-primary); }
 
 /* ---- layout */
 
-.container { position: relative; max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+.container { position: relative; max-width: calc(1080px + 48px); margin: 0 auto; padding: 0 24px; }
 
 .section { position: relative; min-height: 100vh; padding: 160px 0 120px; }
 
 .theme-toggle {
-  position: fixed;
-  top: 40px;
-  /* % of the viewport without its scrollbar, so it lines up with .container */
-  right: max(24px, calc((100% - 1080px) / 2 + 24px));
-  z-index: 10;
   display: grid;
   place-items: center;
+  /* 22px icon, 32px to tap */
   width: 32px;
   height: 32px;
+  margin: -5px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -71,7 +68,71 @@ a:hover { color: var(--color-text-primary); }
   cursor: pointer;
 }
 
+/* ---- header (sizes from the Figma "Header": 112 tall, seal 48, nav items 32 apart) */
+
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  transition: background-color 0.4s ease, box-shadow 0.4s ease;
+}
+/* once the page moves, a soft paper backing keeps the nav readable over content */
+.site-header.is-scrolled {
+  background-color: var(--color-bg-page);
+  background-color: color-mix(in srgb, var(--color-bg-page) 86%, transparent);
+  box-shadow: 0 1px 0 var(--color-border-default);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.site-header__inner { display: flex; align-items: center; justify-content: space-between; height: 112px; transition: height 0.4s ease; }
+.site-header.is-scrolled .site-header__inner { height: 80px; }
+.site-header__home { display: block; width: 48px; height: 48px; border-radius: 2px; }
+.site-header__home svg { display: block; }
+
+.site-nav { display: flex; align-items: center; gap: 32px; }
+.site-nav__links { position: relative; display: flex; gap: 32px; }
+.site-nav__link { position: relative; color: var(--color-text-secondary); }
+.site-nav__link:hover, .site-nav__link[aria-current] { color: var(--color-text-primary); }
+
+/* the ink swipe and the vermilion dot: one mark that slides to the active link */
+.site-nav__mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 21px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.site-nav__mark.is-shown {
+  opacity: 1;
+  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), width 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.3s ease;
+}
+.site-nav__wash {
+  position: absolute;
+  left: -15px;
+  top: -1.5px;
+  width: calc(100% + 30px);
+  height: 26px;
+  fill: var(--color-text-primary);
+  opacity: var(--nav-wash-opacity, 1);
+}
+:root[data-theme='dark'] .site-nav__wash { --nav-wash-opacity: 0.55; }
+.site-nav__dot {
+  position: absolute;
+  left: calc(50% - 2.5px);
+  top: 27px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-seal);
+}
+
+@media (max-width: 380px) {
+  .site-nav, .site-nav__links { gap: 20px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  body, body::after, .t-lead, a, .theme-toggle { transition: none; }
+  body, body::after, .t-lead, a, .theme-toggle, .site-header, .site-header__inner, .site-nav__mark, .site-nav__mark.is-shown { transition: none; }
 }
