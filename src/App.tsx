@@ -9,8 +9,8 @@ export default function App() {
   // Wait until the stroke's texture is rendered, so the first frames don't stutter.
   const [ready, setReady] = useState(false)
 
-  // Paint the stroke once on load: a slow first press, faster through the middle,
-  // easing off as the brush lifts. Then a short pause, and the seal is stamped.
+  // Paint the stroke once on load: a slow first press, then an even pace through
+  // to the lift, so the ending doesn't drag. The seal is stamped right after.
   useEffect(() => {
     if (!ready) return
     if (reduce) {
@@ -19,9 +19,9 @@ export default function App() {
       return
     }
     const delay = 0.25
-    const duration = 3.4
-    const stroke = animate(progress, 1, { duration, delay, ease: [0.45, 0.05, 0.35, 1] })
-    const seal = animate(stamp, 1, { duration: 0.3, delay: delay + duration + 0.25, ease: [0.3, 0, 0.2, 1] })
+    const duration = 3
+    const stroke = animate(progress, 1, { duration, delay, ease: [0.45, 0.05, 0.55, 0.95] })
+    const seal = animate(stamp, 1, { duration: 0.22, delay: delay + duration + 0.08, ease: [0.3, 0, 0.2, 1] })
     return () => {
       stroke.stop()
       seal.stop()

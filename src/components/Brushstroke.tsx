@@ -30,15 +30,33 @@ const INK_FILTER = `
 export default function Brushstroke({ progress, stamp, onReady }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const finishedRef = useRef<HTMLCanvasElement | null>(null)
+  const inkRef = useRef('#3a302a')
   const [size, setSize] = useState({ w: 0, h: 0 })
   const reduce = useReducedMotion()
 
+  // Measure right away, then wait for resizing to settle before rebuilding the
+  // stroke, since each rebuild re-renders its texture.
   useLayoutEffect(() => {
     const el = canvasRef.current
     if (!el) return
-    const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
+    let timer: number | undefined
+    let first = true
+    const ro = new ResizeObserver(([e]) => {
+      const next = { w: Math.round(e.contentRect.width), h: Math.round(e.contentRect.height) }
+      const apply = () => setSize((s) => (s.w === next.w && s.h === next.h ? s : next))
+      window.clearTimeout(timer)
+      if (first) {
+        first = false
+        apply()
+      } else {
+        timer = window.setTimeout(apply, 150)
+      }
+    })
     ro.observe(el)
-    return () => ro.disconnect()
+    return () => {
+      ro.disconnect()
+      window.clearTimeout(timer)
+    }
   }, [])
 
   const prep = useMemo(() => {
@@ -56,17 +74,30 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
   // Each frame: fill the stroke so far (with a ragged tip where the brush is),
   // then keep only the finished, textured stroke inside it. A path fill and one
   // bitmap copy per frame, which the GPU handles easily in every browser.
-  const draw = (v: number) => {
+  const draw = (progressNow: number) => {
+    // With reduced motion the stroke is always drawn complete.
+    const v = reduce ? 1 : progressNow
     const canvas = canvasRef.current
-    const finished = finishedRef.current
     const ctx = canvas?.getContext('2d')
-    if (!prep || !canvas || !finished || !ctx) return
+    if (!prep || !canvas || !ctx) return
+    const finished = finishedRef.current
     ctx.globalCompositeOperation = 'source-over'
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     if (v <= 0) return
+    // Done: the whole textured stroke, bleed included, with nothing clipped.
+    if (finished && v >= 1) {
+      ctx.drawImage(finished, 0, 0, canvas.width, canvas.height)
+      return
+    }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const shape = new Path2D(renderBrush(prep, reduce ? 1 : v).ink)
+    const shape = new Path2D(renderBrush(prep, v).ink)
+    // No texture yet (just resized, or it failed to render): plain ink for now.
+    if (!finished) {
+      ctx.fillStyle = inkRef.current
+      ctx.fill(shape)
+      return
+    }
     ctx.fill(shape)
     // a little wider than the stroke, so the rough edges and bleed show
     ctx.lineWidth = 7
@@ -74,16 +105,25 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
     ctx.stroke(shape)
     ctx.setTransform(1, 0, 0, 1, 0, 0)
     ctx.globalCompositeOperation = 'source-in'
-    ctx.drawImage(finished, 0, 0)
+    ctx.drawImage(finished, 0, 0, canvas.width, canvas.height)
   }
+  // Callbacks that run later (image loads) always use the latest draw and onReady.
+  const drawRef = useRef(draw)
+  const onReadyRef = useRef(onReady)
+  useLayoutEffect(() => {
+    drawRef.current = draw
+    onReadyRef.current = onReady
+  })
 
   // The finished stroke, textured once and turned into a bitmap. Running the
   // ink filter on every frame is what made the animation stutter.
   useEffect(() => {
     if (!prep) return
     let cancelled = false
+    finishedRef.current = null // the old texture no longer matches the stroke
     const css = getComputedStyle(document.documentElement)
     const ink = css.getPropertyValue('--color-ink').trim() || '#3a302a'
+    inkRef.current = ink
     const paper = css.getPropertyValue('--color-bg-page').trim() || '#f5ebe0'
     const full = renderBrush(prep, 1)
     const svg =
@@ -97,19 +137,20 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
       bitmap.height = Math.round(size.h * dpr)
       bitmap.getContext('2d')?.drawImage(img, 0, 0, bitmap.width, bitmap.height)
       finishedRef.current = bitmap
-      draw(progress.get())
-      onReady?.()
+      drawRef.current(progress.get())
+      onReadyRef.current?.()
     }
-    // If the texture can't be made, don't hold up the rest of the page.
-    img.onerror = () => !cancelled && onReady?.()
+    // If the texture can't be made, the stroke is drawn in plain ink instead.
+    img.onerror = () => !cancelled && onReadyRef.current?.()
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
     return () => {
       cancelled = true
     }
-  }, [prep, size, dpr])
+  }, [prep, size, dpr, progress])
 
   // With reduced motion the stroke is drawn once, complete, with no animation.
   useMotionValueEvent(progress, 'change', (v) => !reduce && draw(v))
+  // A resize clears the canvas, so draw again as soon as the new geometry exists.
   useLayoutEffect(() => draw(progress.get()), [prep, reduce])
 
   // Seals: a random one on each visit, and clicking stamps the next.
@@ -120,10 +161,13 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
     setWhich((i) => (i + 1) % STAMPS.length)
     if (!reduce) {
       stamp.set(0)
-      animate(stamp, 1, { duration: 0.3, ease: [0.3, 0, 0.2, 1] })
+      animate(stamp, 1, { duration: 0.22, ease: [0.3, 0, 0.2, 1] })
     }
   }
-  const sealOpacity = useTransform(stamp, [0, 0.35], [0, 1])
+  // Starts at 0.4%, which can't be seen on the paper but makes the browser render
+  // the seal's texture at load. At 0 it would render the moment it's stamped,
+  // and that frame would stutter.
+  const sealOpacity = useTransform(stamp, [0, 0.35], [0.004, 1])
   const sealScale = useTransform(stamp, [0, 1], [1.4, 1])
 
   const end = prep?.samples[prep.samples.length - 1]
@@ -143,7 +187,9 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
       />
       {seal && (
-        <button
+        // The seal is drawn once; only the button around it scales and fades,
+        // which the GPU does without redrawing the seal's texture.
+        <motion.button
           type="button"
           onClick={next}
           disabled={!stamped && !reduce}
@@ -159,19 +205,20 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
             padding: 0,
             border: 0,
             background: 'none',
-            cursor: 'pointer',
-            transform: 'rotate(-4deg)',
+            cursor: stamped || reduce ? 'pointer' : 'default',
+            rotate: -4,
+            opacity: reduce ? 1 : sealOpacity,
+            scale: reduce ? 1 : sealScale,
+            willChange: 'transform, opacity',
           }}
         >
           <svg width={SEAL_SIZE} height={SEAL_SIZE} overflow="visible" aria-hidden="true" style={{ display: 'block' }}>
             <defs>
               <SealFilter />
             </defs>
-            <motion.g style={{ opacity: reduce ? 1 : sealOpacity, scale: reduce ? 1 : sealScale, transformOrigin: `${SEAL_SIZE / 2}px ${SEAL_SIZE / 2}px` }}>
-              <Seal stamp={STAMPS[which]} />
-            </motion.g>
+            <Seal stamp={STAMPS[which]} />
           </svg>
-        </button>
+        </motion.button>
       )}
     </>
   )
