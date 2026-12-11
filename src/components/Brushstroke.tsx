@@ -137,9 +137,19 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
       const bitmap = document.createElement('canvas')
       bitmap.width = Math.round(size.w * dpr)
       bitmap.height = Math.round(size.h * dpr)
-      bitmap.getContext('2d')?.drawImage(img, 0, 0, bitmap.width, bitmap.height)
+      const bctx = bitmap.getContext('2d')
+      bctx?.drawImage(img, 0, 0, bitmap.width, bitmap.height)
+      // Browsers render that lazily, on the first frame that uses it, which froze
+      // the brush early in the stroke. Reading a pixel back makes it finish now,
+      // before the animation starts.
+      try {
+        bctx?.getImageData(0, 0, 1, 1)
+      } catch {
+        // Some browsers won't read back an SVG drawing; it just renders later there.
+      }
       finishedRef.current = bitmap
-      revealRef.current = null
+      // Set up the reveal now too, rather than on the first frame.
+      revealRef.current = new StrokeReveal(prep, bitmap, dpr)
       drawRef.current(progress.get())
       onReadyRef.current?.()
     }
