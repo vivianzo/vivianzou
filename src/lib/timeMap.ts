@@ -70,12 +70,13 @@ export function buildTimeMap(prep: BrushPrep, width: number, height: number): Fl
     }
   }
 
-  // Where the brush first pressed down, a pooled blot.
-  disc(samples[0].x, samples[0].y, widths[0] * 0.62 + MARGIN, 0)
+  // Where the brush first pressed down, a pooled blot that spreads out from the
+  // tip as the brush starts to move, instead of appearing all at once.
+  disc(samples[0].x, samples[0].y, widths[0] * 0.62 + MARGIN, 0, 0.7)
   // Splatter appears as the brush passes it; the flick past the end, at the end.
   for (const d of drops) disc(d.x, d.y, Math.max(d.rx, d.ry) + 3, d.s < L ? d.s : L)
 
-  function disc(cx: number, cy: number, r: number, s: number) {
+  function disc(cx: number, cy: number, r: number, s: number, spread = 0) {
     const x0 = Math.max(0, Math.floor(cx - r))
     const x1 = Math.min(width - 1, Math.ceil(cx + r))
     const y0 = Math.max(0, Math.floor(cy - r))
@@ -85,7 +86,10 @@ export function buildTimeMap(prep: BrushPrep, width: number, height: number): Fl
         const dx = x + 0.5 - cx
         const dy = y + 0.5 - cy
         const k = y * width + x
-        if (dx * dx + dy * dy <= r * r && s < time[k]) time[k] = s
+        const d2 = dx * dx + dy * dy
+        if (d2 > r * r) continue
+        const t = s + Math.sqrt(d2) * spread
+        if (t < time[k]) time[k] = t
       }
     }
   }
