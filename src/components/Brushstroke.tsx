@@ -12,6 +12,9 @@ type Props = {
   onReady?: () => void
 }
 
+/** Room at the top of the page left free for the header, in px. */
+const HEADER_SPACE = 72
+
 // Rough, wet edges and a faint bleed into the paper.
 const INK_FILTER = `
 <filter id="ink" x="-5%" y="-5%" width="110%" height="110%">
@@ -41,7 +44,9 @@ export default function Brushstroke({ progress, stamp, onReady }: Props) {
   const prep = useMemo(() => {
     if (!size.w || !size.h) return null
     const brush = Math.min(26, Math.max(12, size.w * 0.016))
-    const route = size.w < 640 ? NARROW_ROUTE : HOME_ROUTE
+    // Keep the top clear for the site header: fit the route into the space below it.
+    const top = Math.min(HEADER_SPACE, size.h * 0.12) / size.h
+    const route = (size.w < 640 ? NARROW_ROUTE : HOME_ROUTE).map((p) => ({ x: p.x, y: top + p.y * (1 - top) }))
     return prepareBrush(route, size.w, size.h, brush)
   }, [size])
 
