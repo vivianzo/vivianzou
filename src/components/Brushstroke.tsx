@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { animate, motion, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import Seal, { SealFilter, SEAL_SIZE, STAMPS } from './Seal'
 import { prepareBrush, renderBrush, HOME_ROUTE, NARROW_ROUTE } from '../lib/brush'
@@ -8,6 +8,8 @@ type Props = {
   progress: MotionValue<number>
   /** The seal being pressed onto the paper, 0 → 1. */
   stamp: MotionValue<number>
+  /** Called once the textured stroke is ready, so the animation can start without a hitch. */
+  onReady?: () => void
 }
 
 // Rough, wet edges and a faint bleed into the paper.
@@ -22,14 +24,14 @@ const INK_FILTER = `
 </filter>`
 
 /** An ink brushstroke painted across its container, finished with a seal you can change. */
-export default function Brushstroke({ progress, stamp }: Props) {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const maskRef = useRef<SVGPathElement>(null)
+export default function Brushstroke({ progress, stamp, onReady }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const finishedRef = useRef<HTMLCanvasElement | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const reduce = useReducedMotion()
 
   useLayoutEffect(() => {
-    const el = svgRef.current
+    const el = canvasRef.current
     if (!el) return
     const ro = new ResizeObserver(([e]) => setSize({ w: e.contentRect.width, h: e.contentRect.height }))
     ro.observe(el)
@@ -43,10 +45,38 @@ export default function Brushstroke({ progress, stamp }: Props) {
     return prepareBrush(route, size.w, size.h, brush)
   }, [size])
 
-  // The finished stroke, textured once and kept as an image. Running the ink
-  // filter on every frame is what made the animation stutter.
-  const finished = useMemo(() => {
-    if (!prep) return null
+  // Sharp on high-density screens, but capped so a big retina canvas stays cheap.
+  const dpr = typeof window === 'undefined' ? 1 : Math.min(2, window.devicePixelRatio || 1)
+
+  // Each frame: fill the stroke so far (with a ragged tip where the brush is),
+  // then keep only the finished, textured stroke inside it. A path fill and one
+  // bitmap copy per frame, which the GPU handles easily in every browser.
+  const draw = (v: number) => {
+    const canvas = canvasRef.current
+    const finished = finishedRef.current
+    const ctx = canvas?.getContext('2d')
+    if (!prep || !canvas || !finished || !ctx) return
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    if (v <= 0) return
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const shape = new Path2D(renderBrush(prep, reduce ? 1 : v).ink)
+    ctx.fill(shape)
+    // a little wider than the stroke, so the rough edges and bleed show
+    ctx.lineWidth = 7
+    ctx.lineJoin = 'round'
+    ctx.stroke(shape)
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.globalCompositeOperation = 'source-in'
+    ctx.drawImage(finished, 0, 0)
+  }
+
+  // The finished stroke, textured once and turned into a bitmap. Running the
+  // ink filter on every frame is what made the animation stutter.
+  useEffect(() => {
+    if (!prep) return
+    let cancelled = false
     const css = getComputedStyle(document.documentElement)
     const ink = css.getPropertyValue('--color-ink').trim() || '#3a302a'
     const paper = css.getPropertyValue('--color-bg-page').trim() || '#f5ebe0'
@@ -54,15 +84,25 @@ export default function Brushstroke({ progress, stamp }: Props) {
     const svg =
       `<svg xmlns="http://www.w3.org/2000/svg" width="${size.w}" height="${size.h}" viewBox="0 0 ${size.w} ${size.h}">` +
       `<defs>${INK_FILTER}</defs><g filter="url(#ink)"><path d="${full.ink}" fill="${ink}"/><path d="${full.dry}" fill="${paper}"/></g></svg>`
-    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-  }, [prep, size])
+    const img = new Image()
+    img.onload = () => {
+      if (cancelled) return
+      const bitmap = document.createElement('canvas')
+      bitmap.width = Math.round(size.w * dpr)
+      bitmap.height = Math.round(size.h * dpr)
+      bitmap.getContext('2d')?.drawImage(img, 0, 0, bitmap.width, bitmap.height)
+      finishedRef.current = bitmap
+      draw(progress.get())
+      onReady?.()
+    }
+    // If the texture can't be made, don't hold up the rest of the page.
+    img.onerror = () => !cancelled && onReady?.()
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    return () => {
+      cancelled = true
+    }
+  }, [prep, size, dpr])
 
-  // Each frame only reshapes a plain mask: the stroke so far, with a ragged tip
-  // where the brush is. Written straight to the DOM, so React doesn't re-render.
-  const draw = (v: number) => {
-    if (!prep || !maskRef.current) return
-    maskRef.current.setAttribute('d', renderBrush(prep, reduce ? 1 : v).ink)
-  }
   // With reduced motion the stroke is drawn once, complete, with no animation.
   useMotionValueEvent(progress, 'change', (v) => !reduce && draw(v))
   useLayoutEffect(() => draw(progress.get()), [prep, reduce])
@@ -90,15 +130,13 @@ export default function Brushstroke({ progress, stamp }: Props) {
 
   return (
     <>
-      <svg ref={svgRef} aria-hidden="true" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}>
-        <defs>
-          <mask id="ink-reveal" maskUnits="userSpaceOnUse" x="0" y="0" width={size.w} height={size.h}>
-            {/* a little wider than the stroke, so the rough edges and bleed show */}
-            <path ref={maskRef} fill="#fff" stroke="#fff" strokeWidth={7} strokeLinejoin="round" />
-          </mask>
-        </defs>
-        {finished && <image href={finished} x="0" y="0" width={size.w} height={size.h} mask="url(#ink-reveal)" />}
-      </svg>
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        width={Math.round(size.w * dpr)}
+        height={Math.round(size.h * dpr)}
+        style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
+      />
       {seal && (
         <button
           type="button"
