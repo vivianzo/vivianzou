@@ -17,6 +17,12 @@ export class StrokeReveal {
   /** Index of the last sample uncovered so far. */
   private last = 0
   private nextDrop = 0
+  /**
+   * How far each bristle lane reaches ahead of the brush, across the stroke.
+   * Fixed for the whole stroke, so the ragged front keeps its shape and slides
+   * along smoothly instead of flickering from frame to frame.
+   */
+  private readonly lanes: number[]
   /** How far along the stroke has been uncovered, in px. */
   head = 0
 
@@ -36,6 +42,9 @@ export class StrokeReveal {
     m.lineCap = 'butt'
     // The flick of ink past the end only appears once the stroke is finished.
     this.drops = prep.drops.filter((d) => d.s < prep.L).sort((a, b) => a.s - b.s)
+    const reach = prep.brush * 0.6
+    // a fixed, uneven pattern: longer bristles in the middle, a few stragglers
+    this.lanes = [0.15, 0.55, 0.8, 1, 0.65, 0.9, 0.35].map((f, k) => reach * f * (0.75 + 0.25 * Math.sin(k * 2.3)))
   }
 
   /** Start again from nothing. */
@@ -90,15 +99,15 @@ export class StrokeReveal {
   /** A ragged front at the brush, where some bristles reach further than others. */
   private ragged(i: number, half: number) {
     const p = this.prep.samples[i]
-    const reach = this.prep.brush * 0.7
     // along the stroke, and across it
     const [tx, ty] = [p.ny, -p.nx]
     const m = this.m
+    const n = this.lanes.length - 1
     m.beginPath()
     m.moveTo(p.x - p.nx * half, p.y - p.ny * half)
-    for (let k = 0; k <= 6; k++) {
-      const u = -1 + k / 3
-      const f = Math.random() * reach
+    for (let k = 0; k <= n; k++) {
+      const u = -1 + (2 * k) / n
+      const f = this.lanes[k]
       m.lineTo(p.x + p.nx * u * half + tx * f, p.y + p.ny * u * half + ty * f)
     }
     m.lineTo(p.x + p.nx * half, p.y + p.ny * half)
