@@ -1,23 +1,37 @@
-import { useRef } from 'react'
-import { useReducedMotion, useScroll } from 'motion/react'
+import { useEffect } from 'react'
+import { animate, useMotionValue, useReducedMotion } from 'motion/react'
 import Brushstroke from './components/Brushstroke'
 
 export default function App() {
-  const track = useRef<HTMLDivElement>(null)
+  const progress = useMotionValue(0)
+  const stamp = useMotionValue(0)
   const reduce = useReducedMotion()
-  // The hero stays pinned while you scroll through this track; the stroke paints over it.
-  const { scrollYProgress } = useScroll({ target: track, offset: ['start start', 'end end'] })
 
-  // With reduced motion the stroke is already drawn, so there's nothing to scroll through.
+  // Paint the stroke once on load: a slow first press, faster through the middle,
+  // easing off as the brush lifts. Then a short pause, and the seal is stamped.
+  useEffect(() => {
+    if (reduce) {
+      progress.set(1)
+      stamp.set(1)
+      return
+    }
+    const delay = 0.4
+    const duration = 2.8
+    const stroke = animate(progress, 1, { duration, delay, ease: [0.55, 0, 0.25, 1] })
+    const seal = animate(stamp, 1, { duration: 0.3, delay: delay + duration + 0.25, ease: [0.3, 0, 0.2, 1] })
+    return () => {
+      stroke.stop()
+      seal.stop()
+    }
+  }, [progress, stamp, reduce])
+
   return (
-    <div ref={track} style={{ height: reduce ? '100vh' : '260vh' }}>
-      <header style={{ position: 'sticky', top: 0, height: '100vh', overflow: 'hidden' }}>
-        <Brushstroke progress={scrollYProgress} />
-        <div style={{ position: 'relative', maxWidth: 1080, height: '100%', margin: '0 auto', padding: '0 24px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
-          <h1 style={{ fontSize: 'clamp(48px, 8vw, 88px)', lineHeight: 1.05 }}>Hi, I’m Vivian.</h1>
-          <p style={{ fontSize: 19, margin: 0, color: 'var(--color-text-link)' }}>CS + Math at Northeastern.</p>
-        </div>
-      </header>
-    </div>
+    <header style={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
+      <Brushstroke progress={progress} stamp={stamp} />
+      <div style={{ position: 'relative', maxWidth: 1080, height: '100%', margin: '0 auto', padding: '0 24px', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
+        <h1 style={{ fontSize: 'clamp(48px, 8vw, 88px)', lineHeight: 1.05 }}>Hi, I’m Vivian.</h1>
+        <p style={{ fontSize: 19, margin: 0, color: 'var(--color-text-link)' }}>CS + Math at Northeastern.</p>
+      </div>
+    </header>
   )
 }

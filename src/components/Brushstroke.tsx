@@ -1,12 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { motion, useMotionValueEvent, useReducedMotion, useSpring, useTransform, type MotionValue } from 'motion/react'
+import { motion, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from 'motion/react'
 import Seal, { SealFilter, SEAL_SIZE } from './Seal'
 import { prepareBrush, renderBrush, HOME_ROUTE, NARROW_ROUTE } from '../lib/brush'
 
-type Props = { progress: MotionValue<number> }
+type Props = {
+  /** How much of the stroke is drawn, 0 → 1. */
+  progress: MotionValue<number>
+  /** The seal being pressed onto the paper, 0 → 1. */
+  stamp: MotionValue<number>
+}
 
-/** An ink brushstroke painted across its container as `progress` goes 0 → 1. */
-export default function Brushstroke({ progress }: Props) {
+/** An ink brushstroke painted across its container, finished with a seal. */
+export default function Brushstroke({ progress, stamp }: Props) {
   const svgRef = useRef<SVGSVGElement>(null)
   const inkRef = useRef<SVGPathElement>(null)
   const dryRef = useRef<SVGPathElement>(null)
@@ -28,22 +33,20 @@ export default function Brushstroke({ progress }: Props) {
     return prepareBrush(route, size.w, size.h, brush)
   }, [size])
 
-  const eased = useSpring(progress, { stiffness: 80, damping: 22, mass: 0.5 })
-
   // Redraw the stroke up to the current point. Written straight to the DOM so
-  // scrolling doesn't re-render React on every frame.
+  // the animation doesn't re-render React on every frame.
   const draw = (v: number) => {
     if (!prep || !inkRef.current || !dryRef.current) return
     const frame = renderBrush(prep, reduce ? 1 : v)
     inkRef.current.setAttribute('d', frame.ink)
     dryRef.current.setAttribute('d', frame.dry)
   }
-  // With reduced motion the stroke is drawn once, complete, and not redrawn on scroll.
-  useMotionValueEvent(eased, 'change', (v) => !reduce && draw(v))
-  useLayoutEffect(() => draw(eased.get()), [prep, reduce])
+  // With reduced motion the stroke is drawn once, complete, with no animation.
+  useMotionValueEvent(progress, 'change', (v) => !reduce && draw(v))
+  useLayoutEffect(() => draw(progress.get()), [prep, reduce])
 
-  const sealOpacity = useTransform(eased, [0.96, 1], [0, 1])
-  const sealScale = useTransform(eased, [0.96, 1], [1.25, 1])
+  const sealOpacity = useTransform(stamp, [0, 0.35], [0, 1])
+  const sealScale = useTransform(stamp, [0, 1], [1.4, 1])
   const end = prep?.samples[prep.samples.length - 1]
   // The seal sits just past the end of the stroke, kept fully on screen.
   const seal = end && {
