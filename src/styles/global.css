@@ -104,6 +104,25 @@ a:hover { color: var(--color-text-primary); }
   transition: background-color 0.4s ease, opacity 0.4s ease;
 }
 
+/* ---- the red thread (see src/lib/thread.ts) */
+
+.thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--ribbon-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  /* dyed, not printed: the colour is a little uneven, as if it soaked into the paper. A static
+     tile, so it costs nothing as the ribbon draws (an SVG filter here stalled scrolling) */
+  -webkit-mask: url('../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
+  mask: url('../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
+}
+.thread__ribbon { fill: var(--color-ribbon); }
+.after-hero { position: relative; }
+
 /* ---- header (sizes from the Figma "Header": 112 tall, seal 48, nav items 32 apart) */
 
 .site-header {

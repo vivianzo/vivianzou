@@ -13,7 +13,6 @@
   --night-paper: #f4ebe0;
   --night-taupe: #bdad9e;
   --vermilion: #a3473a;
-  --vermilion-deep: #7a332a;
 
   /* roles: light (default) */
   color-scheme: light;
@@ -30,8 +29,11 @@
   --ink-strength: 1;
   --mountains-opacity: 1;
   --color-seal: var(--vermilion);
-  --color-ribbon: var(--vermilion);
-  --color-ribbon-shade: var(--vermilion-deep);
+  /* the seal's vermilion, a shade deeper: dyed silk */
+  --color-ribbon: #933f34;
+  /* the ribbon is dyed into the paper: multiplied over it, so the ink beneath shows through */
+  --ribbon-blend: multiply;
+  --ribbon-opacity: 0.92;
   /* paper grain: off in light, the design's faint white noise in dark */
   --grain-opacity: 0;
 
@@ -52,6 +54,10 @@
   --color-text-link: var(--night-taupe);
   --color-ink: var(--sand-sand);
   --ink-strength: 0.4;
+  --ribbon-blend: normal;
+  --ribbon-opacity: 0.88;
+  /* on dark, the seal's own vermilion reads better than the deeper dye */
+  --color-ribbon: var(--vermilion);
   --mountains-opacity: 0.85;
   --grain-opacity: 0.06;
 }
