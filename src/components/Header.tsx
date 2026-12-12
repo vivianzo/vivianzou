@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import Seal from './Seal'
 import ThemeToggle from './ThemeToggle'
 
@@ -81,10 +81,19 @@ export default function Header() {
     }
   }, [active])
 
+  // the top of the page is just the plain URL: scroll up and drop any #section from the address
+  const toTop = (e: MouseEvent) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    e.preventDefault()
+    jumpTo(null)
+    history.replaceState(null, '', location.pathname + location.search)
+    scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+
   return (
     <header className={`site-header${scrolled ? ' is-scrolled' : ''}`}>
       <div className="container site-header__inner">
-        <a href="#home" className="site-header__home" aria-label="Vivian Zou, back to top" aria-current={active === null ? 'location' : undefined} onClick={() => jumpTo(null)}>
+        <a href={import.meta.env.BASE_URL} className="site-header__home" aria-label="Vivian Zou, back to top" aria-current={active === null ? 'location' : undefined} onClick={toTop}>
           <Seal />
         </a>
         <nav aria-label="Sections" className="site-nav">

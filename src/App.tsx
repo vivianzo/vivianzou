@@ -1,7 +1,15 @@
+import { useEffect } from 'react'
 import Header from './components/Header'
 import InkSwirls from './components/InkSwirls'
 
 export default function App() {
+  // a shared link like …/#about: the sections only exist once React renders, after the
+  // browser has already looked for the anchor, so jump there now
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1))
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+  }, [])
+
   return (
     <>
       <Header />
