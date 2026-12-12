@@ -18,8 +18,11 @@ export type Mark = 'start' | 'heroFront' | 'heroEnd' | 'end'
 type Section = {
   id: string
   /** Control points in page coordinates, given the section's box and the thread so far. */
-  build: (box: Rect, prev: Pt[]) => { points: Pt[]; marks?: Partial<Record<Mark, number>> }
+  build: (box: Rect, prev: Pt[]) => { points: Pt[]; marks?: Partial<Record<Mark, number>>; hangs?: Hang[] }
 }
+
+/** Something hung on the thread at one of its points: marked data-hung once the thread is drawn past it. */
+type Hang = { el: Element; at: number }
 
 // ---- the hero: traced from the Final board, in the mountain art's own pixels, so the ribbon
 // stays put relative to the hills at any screen size (see .mountains: center bottom / cover)
@@ -35,29 +38,50 @@ const HERO = {
 /** How much lower the ribbon enters than on the board: eased out over its first stretch. */
 const SKY_DROP = 260
 
+/** A project row, as the Work route needs it (page coordinates). */
+type Row = {
+  bottom: number
+  thumb: { left: number; right: number; top: number; bottom: number }
+  info: { left: number; right: number }
+  /** The top of its knot's cord: the thread passes through here, 30px above the divider. */
+  knot: { x: number; y: number; el: Element }
+}
+
+function rows(): Row[] {
+  const page = (r: DOMRect) => ({ left: r.left + scrollX, right: r.right + scrollX, top: r.top + scrollY, bottom: r.bottom + scrollY })
+  return [...document.querySelectorAll('#work .project')].flatMap((el) => {
+    const thumb = el.querySelector('.project__media')
+    const info = el.querySelector('.project__info')
+    const knot = el.querySelector<HTMLElement>('.project__knot')
+    if (!thumb || !info || !knot) return []
+    const r = page(el.getBoundingClientRect())
+    const t = page(thumb.getBoundingClientRect())
+    // from its offsets, which ignore its sway: centred on its left edge (translate -50%)
+    const knotAt = { x: t.left + knot.offsetLeft, y: t.top + knot.offsetTop, el: knot }
+    return [{ bottom: r.bottom, thumb: t, info: page(info.getBoundingClientRect()), knot: knotAt }]
+  })
+}
+
 /**
  * Work on a narrow screen, where each project's words sit under its picture: the ribbon keeps
- * to the side margins, and crosses over only just above each row's divider, clear of the text.
+ * to the side margins, and crosses over just above each row's divider, through its knot.
  */
-function stackedWork(b: Rect, knots: { x: number; y: number; right: boolean }[]): Pt[] {
-  const rows = [...document.querySelectorAll('#work .project')].map((el) => el.getBoundingClientRect().top + scrollY)
+function stackedWork(b: Rect, rs: Row[]): { points: Pt[]; hangs: Hang[] } {
   const g = 14
-  const side = (k: { right: boolean }) => (k.right ? b.left + b.width - g : b.left + g)
-  // down the left margin from the hero, then each crossing just above a row's divider
-  let at = { x: b.left + g, y: b.top + 120, right: false }
-  const points: Pt[] = [{ ...at, w: 0.8 }]
-  knots.forEach((k, i) => {
-    const border = rows[i]
-    if (border !== undefined && side(at) !== side(k)) {
-      points.push({ x: side(at), y: border - 40, w: 0.85 })
-      points.push({ x: side(k), y: border + 6, w: 0.85 })
-    }
-    points.push({ x: k.x, y: k.y, w: 0.6 })
-    at = k
-  })
-  // and out down the same margin
-  points.push({ x: side(at), y: b.top + b.height - 60, w: 0.8 })
-  return points
+  const side = [b.left + g, b.left + b.width - g]
+  let at = 0
+  const points: Pt[] = [{ x: side[at], y: b.top + 120, w: 0.8 }]
+  const hangs: Hang[] = []
+  for (const r of rs) {
+    // the last line of the row above ends 10px over the knot: keep below it
+    points.push({ x: side[at], y: r.knot.y - 4, w: 0.45 })
+    hangs.push({ el: r.knot.el, at: points.length })
+    points.push({ x: r.knot.x, y: r.knot.y, w: 0.9 })
+    at = 1 - at
+    points.push({ x: side[at], y: r.knot.y + 12, w: 0.45 })
+  }
+  points.push({ x: side[at], y: b.top + b.height - 60, w: 0.8 })
+  return { points, hangs }
 }
 
 const SECTIONS: Section[] = [
@@ -79,58 +103,87 @@ const SECTIONS: Section[] = [
       // ribbon turns smoothly instead of kinking
       const sky = HERO.sky.slice(0, -2).map(lower).map(map)
       const hills = HERO.hills.slice(4, -1).map(map)
-      const front = HERO.front.slice(2).map(map)
+      // and it ends just below the hills, heading down: Work turns it from there (the traced
+      // line's last swing to the left, under the art, made a wiggle before that turn). It must
+      // end past the hero's bottom edge (the art's y 386): the next layer only draws below it
+      const front = HERO.front.slice(2, 16).map(map)
       return { points: [...sky, ...hills, ...front], marks: { heroFront: sky.length + hills.length, heroEnd: sky.length + hills.length + front.length - 1 } }
     },
   },
   {
     id: 'work',
-    // past 作品, then through the knot of each project's bow, swinging out to the left edge
-    // whenever it crosses from a bow on the left to one on the right
+    // behind 作, then through the knot over each project, in a cycle of three rows (Final board,
+    // Work): right to left above the row, down the left margin; into the next row's top-left
+    // corner and behind its picture; then left to right above the next, and down the right
+    // margin. It twists narrow at the turns and opens out along the straights, like silk
     build: (b, prev) => {
-      const centre = (el: Element) => {
-        const r = el.getBoundingClientRect()
-        return { x: r.left + scrollX + r.width / 2, y: r.top + scrollY + r.height / 2 }
-      }
-      // each knot, and which edge of its picture the bow is tied to
-      const knots = [...document.querySelectorAll('#work .project__bow')].flatMap((el) => {
-        const knot = el.querySelector('.bow__knot')
-        return knot ? [{ ...centre(knot), right: el.getAttribute('data-side') === 'right' }] : []
-      })
-      if (matchMedia('(max-width: 860px)').matches) return { points: stackedWork(b, knots) }
-      const mark = document.querySelector('#work .work__mark')?.getBoundingClientRect()
-      const edge = b.left + Math.max(24, b.width * 0.025)
-      // the hero leaves it falling down and to the left: let it fall a little further, then turn
-      // it in a wide arc up toward 作品, rather than doubling back
+      const rs = rows()
+      if (matchMedia('(max-width: 860px)').matches) return stackedWork(b, rs)
+      const right = b.left + b.width
+      const list = document.querySelector('#work .work__list')?.getBoundingClientRect()
+      const textRight = list ? list.right + scrollX : right - b.width * 0.12
+      const thumbLeft = rs[0]?.thumb.left ?? b.left + b.width * 0.12
+      const leftM = thumbLeft - Math.min(88, (thumbLeft - b.left) * 0.6)
+      const rightM = textRight + Math.min(75, (right - textRight) * 0.6)
+      // the hero leaves it heading down just under the hills: one easy bend round to the right,
+      // over to 作品, well above where it comes back along under the header
       const from = prev[prev.length - 1] ?? { x: b.left + b.width * 0.45, y: b.top }
+      // (never lower than 110px above the first row's line, however far the hills hang down)
+      const floor = rs[0] ? rs[0].knot.y - 110 : Infinity
       const points: Pt[] = [
-        { x: from.x - b.width * 0.025, y: from.y + 90, w: 0.75 },
-        { x: from.x + b.width * 0.06, y: from.y + 190, w: 0.85 },
+        { x: from.x + b.width * 0.004, y: Math.min(from.y + 90, floor - 50), w: 0.55 },
+        { x: from.x + b.width * 0.06, y: Math.min(from.y + 150, floor), w: 0.8 },
       ]
-      if (mark && mark.width) points.push({ x: mark.right + scrollX + 24, y: mark.top + scrollY + mark.height * 0.55, w: 1 })
-      // out past the right edge and back in under the first project's words, to its bow
-      if (knots[0]?.right) {
-        // in the margin beyond the text column, however wide that margin is
-        const inner = document.querySelector('#work .work__list')?.getBoundingClientRect()
-        const textRight = inner ? inner.right + scrollX : b.left + b.width * 0.9
-        points.push({ x: textRight + (b.left + b.width - textRight) * 0.55, y: knots[0].y - 110, w: 1 })
-        points.push({ x: knots[0].x + b.width * 0.2, y: knots[0].y + 20, w: 0.85 })
+      // across behind 作, round past its right and back under it
+      const c = document.querySelector('#work .work__mark .t-calligraphy')?.getBoundingClientRect()
+      if (c && c.width) {
+        // 作 is the upper half of the column: cross its middle, then turn back below it
+        const y = (f: number) => c.top + scrollY + c.height * f
+        points.push({ x: c.left + scrollX - 160, y: y(0.14), w: 1.05 })
+        // on screen, however little margin there is past it
+        points.push({ x: Math.min(c.right + scrollX + 60, right - 34), y: y(0.24), w: 0.8 })
+        points.push({ x: Math.min(c.right + scrollX + 97, right - 16), y: y(0.5), w: 0.35 })
+        // and dip low down the right side, below the first row's line, before rising back onto it
+        if (rs[0]) points.push({ x: Math.min(c.right + scrollX + 45, right - 30), y: rs[0].knot.y + 70, w: 0.45 })
       }
-      knots.forEach((k, i) => {
-        points.push({ x: k.x, y: k.y, w: 0.6 })
-        const next = knots[i + 1]
-        if (!next) return
-        if (!k.right && next.right) {
-          points.push({ x: edge, y: k.y + (next.y - k.y) * 0.45, w: 0.95 })
-          points.push({ x: k.x + (next.x - k.x) * 0.5, y: next.y - 20, w: 0.9 })
+      const hangs: Hang[] = []
+      const hang = (k: Row['knot'], w: number) => {
+        hangs.push({ el: k.el, at: points.length })
+        points.push({ x: k.x, y: k.y, w })
+      }
+      rs.forEach((r, i) => {
+        const { knot: k, thumb: t, info } = r
+        const mid = info.left + (info.right - info.left) * 0.55
+        const kind = i % 3
+        if (kind === 0) {
+          // in from the right, along above the row, out over the left margin
+          if (i > 0) points.push({ x: rightM, y: k.y - 80, w: 0.8 })
+          points.push({ x: info.right, y: k.y - 6, w: 0.5 })
+          points.push({ x: mid, y: k.y, w: 1.1 })
+          hang(k, 0.85)
+          points.push({ x: t.left + 70, y: k.y + 12, w: 1 })
+          points.push({ x: leftM + 12, y: k.y + 110, w: 0.4 })
+        } else if (kind === 1) {
+          // down the left margin, in at the corner, and behind the picture
+          points.push({ x: leftM, y: k.y - 86, w: 0.9 })
+          hang(k, 0.6)
+          points.push({ x: t.left + (t.right - t.left) * 0.3, y: t.top + (t.bottom - t.top) * 0.35, w: 1 })
+          points.push({ x: t.left + (t.right - t.left) * 0.6, y: t.bottom - 10, w: 0.9 })
         } else {
-          points.push({ x: k.x + (next.x - k.x) * 0.45, y: k.y + (next.y - k.y) * 0.55, w: 0.95 })
+          // out from behind the last picture, along above this row, and down the right margin
+          hang(k, 0.7)
+          points.push({ x: mid, y: k.y + 4, w: 1.1 })
+          points.push({ x: info.right + 10, y: k.y + 28, w: 0.6 })
+          points.push({ x: rightM, y: k.y + 120, w: 0.35 })
         }
       })
-      const last = knots[knots.length - 1]
-      if (last) points.push(!last.right ? { x: edge, y: last.y + 220, w: 0.9 } : { x: last.x - 150, y: last.y + 180, w: 0.9 })
-      points.push({ x: b.left + b.width * 0.3, y: b.top + b.height - 40, w: 0.8 })
-      return { points }
+      const last = rs[rs.length - 1]
+      const kind = (rs.length - 1) % 3
+      if (last && kind === 0) points.push({ x: leftM, y: last.bottom - 60, w: 0.9 })
+      if (last && kind === 1) points.push({ x: last.thumb.left + (last.thumb.right - last.thumb.left) * 0.7, y: last.bottom + 40, w: 0.8 })
+      if (last && kind === 2) points.push({ x: rightM, y: last.bottom, w: 0.9 })
+      points.push({ x: b.left + b.width * (kind === 2 ? 0.6 : 0.3), y: b.top + b.height - 40, w: 0.8 })
+      return { points, hangs }
     },
   },
   // About and Contact: a simple path for now; each section's own ticket shapes it
@@ -179,16 +232,20 @@ let raf = 0
 let last = 0
 let reduced = false
 let width = 24
+/** Hung things, and how far along the thread each hangs (arc length). */
+let hung: { el: Element; s: number; on?: boolean }[] = []
 
 function layout() {
   const points: Pt[] = []
   const at: Partial<Record<Mark, number>> = {}
+  const hangs: Hang[] = []
   for (const sec of SECTIONS) {
     const el = document.getElementById(sec.id)
     if (!el) continue
     const r = el.getBoundingClientRect()
-    const { points: p, marks: m } = sec.build({ left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height }, points)
+    const { points: p, marks: m, hangs: hs } = sec.build({ left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height }, points)
     for (const [k, i] of Object.entries(m ?? {})) at[k as Mark] = points.length + i
+    for (const h of hs ?? []) hangs.push({ el: h.el, at: points.length + h.at })
     points.push(...p)
   }
   if (points.length < 2) {
@@ -199,6 +256,7 @@ function layout() {
   }
   const c = (curve = sampleCurve(points))
   const sAt = (i: number | undefined) => (i === undefined ? 0 : c.s[c.at[i]])
+  hung = hangs.map((h) => ({ el: h.el, s: sAt(h.at) }))
   marks = { start: 0, heroFront: sAt(at.heroFront), heroEnd: sAt(at.heroEnd), end: c.length }
   width = 26 * Math.min(1.15, Math.max(0.65, innerWidth / 1440))
   for (const l of layers) place(l)
@@ -236,6 +294,11 @@ function draw() {
     const from = marks[l.from]
     const to = Math.min(marks[l.to], drawn)
     l.path.setAttribute('d', ribbonPath(curve, from, to, drawn, width, l.ox, l.oy, l.h))
+  }
+  // hang each thing once the thread's head is past it; take it down if the thread draws back
+  for (const h of hung) {
+    const on = drawn >= h.s
+    if (on !== h.on) h.el.toggleAttribute('data-hung', (h.on = on))
   }
 }
 
@@ -309,6 +372,8 @@ function stop() {
   raf = 0
   curve = null
   drawn = 0
+  for (const h of hung) h.el.removeAttribute('data-hung')
+  hung = []
 }
 
 /** Show the stretch of the thread between two marks in this <svg> (which covers its container). */

@@ -14,7 +14,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* paper grain over everything; only visible in dark mode */
+/* paper grain over everything (colour and strength per theme: tokens.css) */
 body::after {
   content: '';
   position: fixed;
@@ -22,7 +22,7 @@ body::after {
   z-index: 100;
   pointer-events: none;
   opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--grain);
 }
 
 /* switching themes fades the colours (the saved theme is applied before first paint, so no fade on load) */
@@ -122,13 +122,17 @@ a:hover { color: var(--color-text-primary); }
 }
 .thread__ribbon { fill: var(--color-ribbon); }
 .after-hero { position: relative; }
-/* below the hero the ribbon runs over the pictures but under the words */
+/* below the hero the ribbon runs behind the words, the pictures and 作品 */
 .after-hero > .thread { z-index: 1; }
 .after-hero .t-title, .after-hero .t-lead, .project__info { position: relative; z-index: 2; }
 
 /* ---- Work */
 
-.work { overflow: clip; }
+.work {
+  overflow: clip;
+  /* how far 作品 sits out in the right margin, as far as that allows (the board: 99px past the words) */
+  --mark-out: calc(5px + clamp(0px, (100vw - 1128px) / 2 - 57px, 94px));
+}
 /* ink bamboo down the left edge, as on the board: tall sprays, one under the next */
 .work__bamboo {
   position: absolute;
@@ -144,15 +148,19 @@ a:hover { color: var(--color-text-primary); }
   mask: url('../assets/bamboo.webp') 0 0 / 340px 510px repeat-y;
   transition: opacity 0.4s ease;
 }
-.work__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.work__head { position: relative; }
 .work__head .t-lead { margin-top: 15px; }
-/* 作品 brushed down the right, its seal stamped below */
+/* 作品 brushed down the right, its seal stamped below. Out of the flow, as on the board: it runs
+   down beside the first project rather than pushing the projects down */
 .work__mark {
+  position: absolute;
+  top: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  margin-right: -5px;
+  right: calc(-1 * var(--mark-out));
+  z-index: 2;
   color: var(--color-text-primary);
   user-select: none;
 }
@@ -160,15 +168,19 @@ a:hover { color: var(--color-text-primary); }
 
 .project {
   display: grid;
-  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
   gap: 48px;
   align-items: center;
   padding: 40px 0;
   border-top: 1px solid var(--color-border-default);
 }
+/* level with the top of the row, whatever the words' height: the knot hangs a set distance above.
+   The picture is lifted over the thread; the knot beside it isn't inside it, so it still blends */
+.project__media { position: relative; align-self: start; }
 .project__thumb {
   position: relative;
-  aspect-ratio: 520 / 320;
+  z-index: 2;
+  aspect-ratio: 420 / 260;
   border-radius: 8px;
   background: var(--color-surface-card);
 }
@@ -184,35 +196,63 @@ a:hover { color: var(--color-text-primary); }
 .project__tags { color: var(--color-text-secondary); }
 .project__link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
 
-/* the bow: its knot sits on the given point, turned as on the board. Over the ribbon, but
-   under the words beside it (they come later, at the same level) */
-.project__bow {
+/* the knot: its cord hangs from the thread, which runs 30px above the row's divider (see the
+   Work route in thread.ts), so the top of the cord sits that far above the row: 71px above the
+   picture, counting the divider. Lowered into place as the thread is drawn past it (and drawn up
+   again if the thread draws back), and set swaying by a hover */
+.project__knot {
+  --hang: 71px;
   position: absolute;
-  z-index: 2;
-  left: var(--bx);
-  top: var(--by);
-  width: 146px;
-  height: 136px;
-  margin: -36.7px 0 0 -73px;
-  transform: rotate(19.5deg);
-  transform-origin: 73px 36.7px;
-  pointer-events: none;
+  z-index: 3;
+  top: calc(-1 * var(--hang));
+  left: calc(100% - 8px);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  color: var(--color-ribbon);
   opacity: var(--ribbon-opacity);
   mix-blend-mode: var(--ribbon-blend);
+  pointer-events: none;
 }
-.bow { display: block; overflow: visible; fill: var(--color-ribbon); }
-.bow > * { transform-box: view-box; transform-origin: 73px 36.7px; }
-/* untied: nothing but the knot. Tying draws the loops out from it, then lets the tails fall */
-.bow__loop { transform: scale(0.2); opacity: 0; transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s ease; }
-.bow__tail { transform: scaleY(0); transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) 0.2s; }
-.bow__knot { opacity: 0; transition: opacity 0.2s ease; }
-.bow.is-tied > * { transform: none; opacity: 1; }
+.project__knot[data-side='left'] { left: 16px; }
+.knot {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 0;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.5s cubic-bezier(0.5, 0, 0.7, 0.4);
+}
+.project__knot[data-hung] .knot {
+  clip-path: inset(-20px -60px -20px -60px);
+  transition: clip-path 1s cubic-bezier(0.3, 0.7, 0.3, 1) 0.15s;
+  animation: knot-settle 2.6s ease-out 0.15s both;
+}
+.project__knot.is-swaying { animation: knot-sway 2.2s ease-in-out; }
+@keyframes knot-settle {
+  0% { rotate: -7deg; }
+  30% { rotate: 4deg; }
+  55% { rotate: -2deg; }
+  78% { rotate: 0.8deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes knot-sway {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: 3deg; }
+  60% { rotate: -2deg; }
+  85% { rotate: 0.6deg; }
+}
 
+/* 作品 runs down beside the first project: keep its words clear of whatever of it reaches in */
+@media (min-width: 861px) {
+  .project:first-child .project__info { padding-right: max(0px, calc(124px - var(--mark-out))); }
+}
 @media (max-width: 860px) {
   .project { grid-template-columns: 1fr; gap: 28px; }
-  /* no room past the picture's edge: tie it just inside, and near the top, so its tails
-     hang over the picture rather than the words below */
-  .project__bow { scale: 0.8; left: min(var(--bx), 86%); top: min(var(--by), 30%); }
+  /* the projects stack: 作品 would sit on the first picture, so it goes back in the header's flow */
+  .work__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .work__mark { position: relative; right: auto; }
+  /* no room past the picture's edge: hang it just inside, over the picture */
+  .project__knot { scale: 0.8; left: calc(100% - 40px); }
+  .project__knot[data-side='left'] { left: 40px; }
   .work__bamboo { opacity: calc(var(--bamboo-opacity) * 0.5); }
 }
 @media (max-width: 600px) {
@@ -286,6 +326,8 @@ a:hover { color: var(--color-text-primary); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   body, body::after, .t-lead, a, .theme-toggle, .site-header, .site-header__inner, .site-nav__mark, .site-nav__mark.is-shown, .mountains, .work__bamboo { transition: none; }
-  /* bows are simply tied */
-  .bow > * { transform: none; opacity: 1; transition: none; }
+  /* knots simply hang there */
+  .knot, .project__knot[data-hung] .knot { clip-path: none; transition: none; animation: none; }
+  /* (no new sway starts: Work only sets one going without reduced motion; one already under way
+     plays out, so it ends and clears) */
 }

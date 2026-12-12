@@ -35,8 +35,9 @@
   /* the ribbon is dyed into the paper: multiplied over it, so the ink beneath shows through */
   --ribbon-blend: multiply;
   --ribbon-opacity: 0.92;
-  /* paper grain: off in light, the design's faint white noise in dark */
-  --grain-opacity: 0;
+  /* paper grain: a faint warm-brown speckle in light, white noise in dark */
+  --grain-opacity: 0.1;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .12 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* type */
   --font-display: 'Newsreader', Georgia, serif;
@@ -61,5 +62,6 @@
   --color-ribbon: var(--vermilion);
   --mountains-opacity: 0.85;
   --bamboo-opacity: 0.3;
-  --grain-opacity: 0.06;
+  --grain-opacity: 0.075;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
 }

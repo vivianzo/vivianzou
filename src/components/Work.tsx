@@ -1,17 +1,17 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { projects } from '../content/projects'
-import Bow from './Bow'
+import Knot, { type KnotKind } from './Knot'
 import Seal from './Seal'
 
 /**
- * Where each row's bow is tied, as a fraction of its thumbnail (from the Final board): it
- * alternates between the right and left edges, cycling every four rows.
+ * The knot hung beside each project, cycling every three rows (Final board, Work): an endless
+ * knot at the picture's top right, a flower knot at its top left (where the thread dives behind
+ * the picture), then a clover knot at the top right again.
  */
-const BOWS = [
-  { x: 1.044, y: 0.944 },
-  { x: 0.063, y: 0.319 },
-  { x: 1.044, y: 0 },
-  { x: 0.063, y: 0.444 },
+const KNOTS: { kind: KnotKind; side: 'left' | 'right'; scale: number }[] = [
+  { kind: 'endless', side: 'right', scale: 0.6 },
+  { kind: 'flower', side: 'left', scale: 0.62 },
+  { kind: 'clover', side: 'right', scale: 0.7 },
 ]
 
 /** Thumbnail washes, cycling (the Project row component's note: celadon, indigo, ochre). */
@@ -19,36 +19,32 @@ const WASHES = ['celadon', 'indigo', 'ochre'] as const
 
 function ProjectRow({ index }: { index: number }) {
   const p = projects[index]
-  const bow = BOWS[index % BOWS.length]
-  const ref = useRef<HTMLDivElement>(null)
-  const side = bow.x > 0.5 ? 'right' : 'left'
-  const [tied, setTied] = useState(false)
-
-  // tie the bow once its knot reaches the line the ribbon is drawn to (75% down the screen),
-  // or straight away if it's already above it (a link to a later section, a restored scroll)
-  useEffect(() => {
-    const el = ref.current?.querySelector('.bow__knot')
-    if (!el) return
-    const io = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting || e.boundingClientRect.top < 0) {
-          setTied(true)
-          io.disconnect()
-        }
-      },
-      { rootMargin: '0px 0px -25% 0px' },
-    )
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+  const knot = KNOTS[index % KNOTS.length]
+  // the thread hangs the knot (data-hung, set in thread.ts) as it's drawn past it; a hover sets
+  // it swaying, and the sway plays out even if the pointer leaves
+  const [swaying, setSwaying] = useState(false)
 
   const number = String(index + 1).padStart(2, '0')
   return (
-    <article className="project" aria-labelledby={`project-${number}`}>
-      <div className={`project__thumb project__thumb--${WASHES[index % WASHES.length]}`}>
-        {p.image && <img src={p.image} alt="" loading="lazy" />}
-        <div ref={ref} className="project__bow" data-side={side} style={{ '--bx': `${bow.x * 100}%`, '--by': `${bow.y * 100}%` } as CSSProperties}>
-          <Bow tied={tied} />
+    <article
+      className="project"
+      aria-labelledby={`project-${number}`}
+      onPointerEnter={(e) => {
+        const hung = e.currentTarget.querySelector('.project__knot[data-hung]')
+        if (hung && e.pointerType === 'mouse' && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) setSwaying(true)
+      }}
+    >
+      {/* the knot sits beside the picture, not in it, so it blends with the page like the thread */}
+      <div className="project__media">
+        <div className={`project__thumb project__thumb--${WASHES[index % WASHES.length]}`}>{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
+        <div
+          className={`project__knot${swaying ? ' is-swaying' : ''}`}
+          data-side={knot.side}
+          onAnimationEnd={(e) => {
+            if (e.animationName === 'knot-sway') setSwaying(false)
+          }}
+        >
+          <Knot kind={knot.kind} scale={knot.scale} />
         </div>
       </div>
       <div className="project__info">
