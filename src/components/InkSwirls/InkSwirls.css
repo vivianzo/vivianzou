@@ -1,0 +1,13 @@
+/* over the whole hero, behind everything in it. The haze fades out before the hero ends, so
+   there's no edge */
+.ink-swirls {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(to bottom, #000 65%, transparent 100%);
+  mask: linear-gradient(to bottom, #000 65%, transparent 100%);
+}
+/* the still fallback, when the simulation can't run: the paintings laid out as it would start */
+.ink-swirls--still { overflow: hidden; }

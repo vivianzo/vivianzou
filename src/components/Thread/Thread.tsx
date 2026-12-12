@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { addLayer, type Mark } from '../lib/thread'
+import { addLayer, type Mark } from '../../lib/thread'
+import './Thread.css'
 
 /**
  * Shows the stretch of the red thread between two marks, over its positioned parent.

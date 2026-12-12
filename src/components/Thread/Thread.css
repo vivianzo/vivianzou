@@ -1,0 +1,16 @@
+/* the red thread: one <svg> layer of it (see src/lib/thread) */
+.thread {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: var(--ribbon-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  /* dyed, not printed: the colour is a little uneven, as if it soaked into the paper. A static
+     tile, so it costs nothing as the ribbon draws (an SVG filter here stalled scrolling) */
+  -webkit-mask: url('../../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
+  mask: url('../../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
+}
+.thread__ribbon { fill: var(--color-ribbon); }
