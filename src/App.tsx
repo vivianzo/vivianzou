@@ -1,20 +1,28 @@
+import { useEffect } from 'react'
+import Header from './components/Header'
 import InkSwirls from './components/InkSwirls'
-import ThemeToggle from './components/ThemeToggle'
 
 export default function App() {
+  // a shared link like …/#about: the sections only exist once React renders, after the
+  // browser has already looked for the anchor, so jump there now
+  useEffect(() => {
+    const id = decodeURIComponent(location.hash.slice(1))
+    if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' })
+  }, [])
+
   return (
     <>
-      <ThemeToggle />
-      <header id="home" style={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
-        <InkSwirls />
-        <div className="container" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
-          <h1 className="t-display">
-            Hi, I’m Vivian<span style={{ color: 'var(--color-seal)' }}>.</span>
-          </h1>
-          <p className="t-lead">CS + Math at Northeastern.</p>
-        </div>
-      </header>
+      <Header />
       <main>
+        <section id="home" aria-labelledby="home-title" style={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
+          <InkSwirls />
+          <div className="container" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
+            <h1 id="home-title" className="t-display">
+              Hi, I’m Vivian<span style={{ color: 'var(--color-seal)' }}>.</span>
+            </h1>
+            <p className="t-lead">CS + Math at Northeastern.</p>
+          </div>
+        </section>
         <section id="work" className="section" aria-labelledby="work-title">
           <div className="container">
             <h2 id="work-title" className="t-title">Work</h2>
