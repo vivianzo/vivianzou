@@ -1,4 +1,5 @@
-import { setTheme, useTheme } from '../lib/theme'
+import { setTheme, useTheme } from '../../lib/theme'
+import './ThemeToggle.css'
 
 /** The half-filled circle from the design: switches between light and dark. */
 export default function ThemeToggle() {

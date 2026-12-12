@@ -14,7 +14,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* paper grain over everything; only visible in dark mode */
+/* paper grain over everything (colour and strength per theme: tokens.css) */
 body::after {
   content: '';
   position: fixed;
@@ -22,11 +22,11 @@ body::after {
   z-index: 100;
   pointer-events: none;
   opacity: var(--grain-opacity);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: var(--grain);
 }
 
 /* switching themes fades the colours (the saved theme is applied before first paint, so no fade on load) */
-body, .t-lead, a, .theme-toggle { transition: background-color 0.4s ease, color 0.4s ease; }
+body, .t-lead, a { transition: background-color 0.4s ease, color 0.4s ease; }
 body::after { transition: opacity 0.4s ease; }
 
 /* ---- type scale (sizes from the Final board) */
@@ -53,141 +53,12 @@ a:hover { color: var(--color-text-primary); }
 
 .section { position: relative; min-height: 100vh; padding: 160px 0 120px; }
 
-.theme-toggle {
-  display: grid;
-  place-items: center;
-  /* 22px icon, 32px to tap */
-  width: 32px;
-  height: 32px;
-  margin: -5px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  color: var(--color-text-primary);
-  cursor: pointer;
-}
-
-/* ---- hero swirls: their haze fades out before the hero ends, so there's no edge */
-
-.ink-swirls {
-  -webkit-mask: linear-gradient(to bottom, #000 65%, transparent 100%);
-  mask: linear-gradient(to bottom, #000 65%, transparent 100%);
-}
-
-/* ---- hero mountains
-   As on the Final board: the art spans 1520/1440 of the width, starting 20px left of the
-   page. Height follows the width, but stays at least 170px on narrow screens and at most
-   half of a short hero; mask-size: cover then trims the sides or the misty top instead of
-   squashing the art. Their foot dissolves into mist, so the hero runs into the next section
-   instead of ending on a hard edge. */
-
-.mountains {
-  --h: clamp(170px, 27vw, 50vh);
-  position: absolute;
-  left: -1.39%;
-  width: 105.56%;
-  bottom: 0;
-  height: var(--h);
-  pointer-events: none;
-  background-color: var(--color-ink);
-  opacity: var(--mountains-opacity);
-  /* the URL lives here (not in a custom property) so Vite adds the base path, and a browser
-     that can't parse a line drops it instead of painting a solid block of ink */
-  -webkit-mask:
-    linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.45) 75%, transparent 100%),
-    url('../assets/mountains.webp') center bottom / cover no-repeat;
-  -webkit-mask-composite: source-in;
-  mask:
-    linear-gradient(to bottom, #000 50%, rgb(0 0 0 / 0.45) 75%, transparent 100%) intersect,
-    url('../assets/mountains.webp') center bottom / cover no-repeat;
-  transition: background-color 0.4s ease, opacity 0.4s ease;
-}
-
-/* ---- the red thread (see src/lib/thread.ts) */
-
-.thread {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: var(--ribbon-opacity);
-  mix-blend-mode: var(--ribbon-blend);
-  /* dyed, not printed: the colour is a little uneven, as if it soaked into the paper. A static
-     tile, so it costs nothing as the ribbon draws (an SVG filter here stalled scrolling) */
-  -webkit-mask: url('../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
-  mask: url('../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
-}
-.thread__ribbon { fill: var(--color-ribbon); }
+/* below the hero the thread runs behind the words, the pictures and 作品 */
 .after-hero { position: relative; }
-
-/* ---- header (sizes from the Figma "Header": 112 tall, seal 48, nav items 32 apart) */
-
-.site-header {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 20;
-  transition: background-color 0.4s ease, box-shadow 0.4s ease;
-}
-/* once the page moves, a soft paper backing keeps the nav readable over content */
-.site-header.is-scrolled {
-  background-color: var(--color-bg-page);
-  background-color: color-mix(in srgb, var(--color-bg-page) 86%, transparent);
-  box-shadow: 0 1px 0 var(--color-border-default);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-}
-.site-header__inner { display: flex; align-items: center; justify-content: space-between; height: 112px; transition: height 0.4s ease; }
-.site-header.is-scrolled .site-header__inner { height: 80px; }
-.site-header__home { display: block; width: 48px; height: 48px; border-radius: 2px; }
-.site-header__home svg { display: block; }
-
-.site-nav { display: flex; align-items: center; gap: 32px; }
-.site-nav__links { position: relative; display: flex; gap: 32px; }
-.site-nav__link { position: relative; color: var(--color-text-secondary); }
-.site-nav__link:hover, .site-nav__link[aria-current] { color: var(--color-text-primary); }
-
-/* the ink swipe and the vermilion dot: one mark that slides to the active link */
-.site-nav__mark {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 21px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-.site-nav__mark.is-shown {
-  opacity: 1;
-  transition: transform 0.5s cubic-bezier(0.65, 0, 0.35, 1), width 0.5s cubic-bezier(0.65, 0, 0.35, 1), opacity 0.3s ease;
-}
-.site-nav__wash {
-  position: absolute;
-  left: -15px;
-  top: -1.5px;
-  width: calc(100% + 30px);
-  height: 26px;
-  fill: var(--color-text-primary);
-  opacity: var(--nav-wash-opacity, 1);
-}
-:root[data-theme='dark'] .site-nav__wash { --nav-wash-opacity: 0.55; }
-.site-nav__dot {
-  position: absolute;
-  left: calc(50% - 2.5px);
-  top: 27px;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--color-seal);
-}
-
-@media (max-width: 380px) {
-  .site-nav, .site-nav__links { gap: 20px; }
-}
+.after-hero > .thread { z-index: 1; }
+.after-hero .t-title, .after-hero .t-lead { position: relative; z-index: 2; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  body, body::after, .t-lead, a, .theme-toggle, .site-header, .site-header__inner, .site-nav__mark, .site-nav__mark.is-shown, .mountains { transition: none; }
+  body, body::after, .t-lead, a { transition: none; }
 }

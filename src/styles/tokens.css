@@ -28,14 +28,16 @@
   /* how strongly the ink artwork shows (the swirls read as a faint smoke on dark) */
   --ink-strength: 1;
   --mountains-opacity: 1;
+  --bamboo-opacity: 0.42;
   --color-seal: var(--vermilion);
   /* the seal's vermilion, a shade deeper: dyed silk */
   --color-ribbon: #933f34;
   /* the ribbon is dyed into the paper: multiplied over it, so the ink beneath shows through */
   --ribbon-blend: multiply;
   --ribbon-opacity: 0.92;
-  /* paper grain: off in light, the design's faint white noise in dark */
-  --grain-opacity: 0;
+  /* paper grain: a faint warm-brown speckle in light, white noise in dark */
+  --grain-opacity: 0.1;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .2 0 0 0 0 .12 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
 
   /* type */
   --font-display: 'Newsreader', Georgia, serif;
@@ -59,5 +61,7 @@
   /* on dark, the seal's own vermilion reads better than the deeper dye */
   --color-ribbon: var(--vermilion);
   --mountains-opacity: 0.85;
-  --grain-opacity: 0.06;
+  --bamboo-opacity: 0.3;
+  --grain-opacity: 0.075;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1.4 -.4'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
 }

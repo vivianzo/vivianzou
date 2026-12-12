@@ -12,7 +12,11 @@ npm run build    # type-check + production build into dist/
 - `src/styles/tokens.css` — colors and fonts (mirrors the Figma Foundations page)
 - `src/lib/inkSwirls.ts` — the swirls: a small water simulation on the GPU that carries
   the ink (the feel is tuned in `TUNE`, the layout in `SWIRLS`)
-- `src/components/InkSwirls.tsx` — mounts it behind the hero, with a still fallback
+- `src/components/InkSwirls/InkSwirls.tsx` — mounts it behind the hero, with a still fallback
+- `src/lib/thread/` — the red thread: the drawing engine (`thread.ts`), each section's route
+  (`routes.ts`) and the hero's traced line (`heroTrace.ts`)
+- `src/components/` — reusable pieces, each in its own folder with its styles;
+  `src/sections/` — the page's sections, in order
 - `src/assets/` — the ink paintings, stored as grayscale (the ink color is applied in the shader)
 - Deploys to GitHub Pages from `master` via `.github/workflows/deploy.yml`
 

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import swirlUrl from '../assets/swirl.webp'
-import wispUrl from '../assets/wisp.webp'
-import { InkSwirls as Engine, SWIRLS, type InkImage } from '../lib/inkSwirls'
-import { useTheme } from '../lib/theme'
+import swirlUrl from '../../assets/swirl.webp'
+import wispUrl from '../../assets/wisp.webp'
+import { InkSwirls as Engine, SWIRLS, type InkImage } from '../../lib/inkSwirls'
+import { useTheme } from '../../lib/theme'
+import './InkSwirls.css'
 
 const URLS: Record<InkImage, string> = { swirl: swirlUrl, wisp: wispUrl }
 
@@ -82,7 +83,7 @@ export default function InkSwirls() {
 
   if (fallback) {
     return (
-      <div className="ink-swirls" aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+      <div className="ink-swirls ink-swirls--still" aria-hidden>
         {SWIRLS.map((s, i) => {
           // rect() in percent of the box: left/top/width
           const [x, y, w] = s.rect(100, 100, 1)
@@ -99,5 +100,5 @@ export default function InkSwirls() {
     )
   }
 
-  return <canvas ref={canvasRef} className="ink-swirls" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
+  return <canvas ref={canvasRef} className="ink-swirls" aria-hidden />
 }

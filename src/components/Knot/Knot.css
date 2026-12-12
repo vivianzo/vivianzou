@@ -1,0 +1,26 @@
+/* hidden until whatever holds it is marked data-hung (by the thread, as it's drawn past): then it
+   lowers into place, swinging a little before it settles, and is drawn up again if that goes */
+.knot {
+  display: block;
+  overflow: visible;
+  transform-origin: 50% 0;
+  clip-path: inset(0 0 100% 0);
+  transition: clip-path 0.5s cubic-bezier(0.5, 0, 0.7, 0.4);
+}
+[data-hung] > .knot {
+  clip-path: inset(-20px -60px -20px -60px);
+  transition: clip-path 1s cubic-bezier(0.3, 0.7, 0.3, 1) 0.15s;
+  animation: knot-settle 2.6s ease-out 0.15s both;
+}
+@keyframes knot-settle {
+  0% { rotate: -7deg; }
+  30% { rotate: 4deg; }
+  55% { rotate: -2deg; }
+  78% { rotate: 0.8deg; }
+  100% { rotate: 0deg; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* knots simply hang there */
+  .knot, [data-hung] > .knot { clip-path: none; transition: none; animation: none; }
+}

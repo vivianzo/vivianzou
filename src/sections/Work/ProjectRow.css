@@ -1,0 +1,63 @@
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  padding: 40px 0;
+  border-top: 1px solid var(--color-border-default);
+}
+/* level with the top of the row, whatever the words' height: the knot hangs a set distance above.
+   The picture is lifted over the thread; the knot beside it isn't inside it, so it still blends */
+.project__media { position: relative; align-self: start; }
+.project__thumb {
+  position: relative;
+  z-index: 2;
+  aspect-ratio: 420 / 260;
+  border-radius: 8px;
+  background: var(--color-surface-card);
+}
+.project__thumb > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+/* a faint wash of colour over each placeholder, in turn */
+.project__thumb--celadon { background: color-mix(in srgb, var(--color-surface-card) 86%, #8fa58a); }
+.project__thumb--indigo { background: color-mix(in srgb, var(--color-surface-card) 88%, #5d6f93); }
+.project__thumb--ochre { background: color-mix(in srgb, var(--color-surface-card) 86%, #c49a55); }
+/* the words are lifted over the thread, which runs behind them */
+.project__info { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.project__info > * { margin: 0; }
+.project__number { color: var(--color-seal); letter-spacing: 1.5px; }
+.project__blurb { font-size: 16px; line-height: 1.6; color: var(--color-text-secondary); }
+.project__tags { color: var(--color-text-secondary); }
+.project__link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
+
+/* the knot: its cord hangs from the thread, which runs 30px above the row's divider (see the
+   Work route in lib/thread/routes.ts), so the top of the cord sits that far above the row: 71px
+   above the picture, counting the divider. Lowered into place as the thread is drawn past it
+   (and drawn up again if the thread draws back; see Knot.css), and set swaying by a hover */
+.project__knot {
+  --hang: 71px;
+  position: absolute;
+  z-index: 3;
+  top: calc(-1 * var(--hang));
+  left: calc(100% - 8px);
+  translate: -50% 0;
+  transform-origin: 50% 0;
+  color: var(--color-ribbon);
+  opacity: var(--ribbon-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  pointer-events: none;
+}
+.project__knot[data-side='left'] { left: 16px; }
+.project__knot.is-swaying { animation: knot-sway 2.2s ease-in-out; }
+@keyframes knot-sway {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: 3deg; }
+  60% { rotate: -2deg; }
+  85% { rotate: 0.6deg; }
+}
+
+@media (max-width: 860px) {
+  .project { grid-template-columns: 1fr; gap: 28px; }
+  /* no room past the picture's edge: hang it just inside, over the picture */
+  .project__knot { scale: 0.8; left: calc(100% - 40px); }
+  .project__knot[data-side='left'] { left: 40px; }
+}
