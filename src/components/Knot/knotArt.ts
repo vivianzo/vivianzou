@@ -1,7 +1,6 @@
 /**
- * Chinese knots, hung from the red thread beside each project (Figma: "Red knot · generated",
- * on the ideation page). Each one's viewBox starts at the top of its cord: that's the point the
- * thread passes through. Stroked in currentColor, so CSS sets the colour.
+ * The knots' artwork, exported from Figma ("Red knot · generated", ideation page) at the board's
+ * size. Each viewBox starts at the top of its cord: the point the thread passes through.
  */
 
 export type KnotKind = 'endless' | 'flower' | 'clover'
@@ -78,23 +77,4 @@ const CLOVER: Art = {
   ],
 }
 
-const ART: Record<KnotKind, Art> = { endless: ENDLESS, flower: FLOWER, clover: CLOVER }
-
-/** Drawn at `scale` times the board's size (the board hangs them at about 0.6). */
-export default function Knot({ kind, scale }: { kind: KnotKind; scale: number }) {
-  const a = ART[kind]
-  return (
-    <svg className="knot" width={a.w * scale} height={a.h * scale} viewBox={`0 0 ${a.w} ${a.h}`} fill="none" aria-hidden focusable="false">
-      <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        {a.strokes.map(([d, w], i) => (
-          <path key={i} d={d} strokeWidth={w} />
-        ))}
-      </g>
-      <g fill="currentColor">
-        {a.fills.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
-      </g>
-    </svg>
-  )
-}
+export const KNOT_ART: Record<KnotKind, Art> = { endless: ENDLESS, flower: FLOWER, clover: CLOVER }

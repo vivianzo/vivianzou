@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { projects } from '../content/projects'
-import Knot, { type KnotKind } from './Knot'
-import Seal from './Seal'
+import Knot, { type KnotKind } from '../../components/Knot/Knot'
+import type { Project } from '../../content/projects'
+import './ProjectRow.css'
 
 /**
  * The knot hung beside each project, cycling every three rows (Final board, Work): an endless
@@ -17,10 +17,10 @@ const KNOTS: { kind: KnotKind; side: 'left' | 'right'; scale: number }[] = [
 /** Thumbnail washes, cycling (the Project row component's note: celadon, indigo, ochre). */
 const WASHES = ['celadon', 'indigo', 'ochre'] as const
 
-function ProjectRow({ index }: { index: number }) {
-  const p = projects[index]
+/** One project: its picture with a knot hung beside it, and its words. */
+export default function ProjectRow({ project: p, index }: { project: Project; index: number }) {
   const knot = KNOTS[index % KNOTS.length]
-  // the thread hangs the knot (data-hung, set in thread.ts) as it's drawn past it; a hover sets
+  // the thread hangs the knot (data-hung, set in lib/thread) as it's drawn past it; a hover sets
   // it swaying, and the sway plays out even if the pointer leaves
   const [swaying, setSwaying] = useState(false)
 
@@ -30,6 +30,7 @@ function ProjectRow({ index }: { index: number }) {
       className="project"
       aria-labelledby={`project-${number}`}
       onPointerEnter={(e) => {
+        // (not under reduced motion; a sway already going then plays out, so it ends and clears)
         const hung = e.currentTarget.querySelector('.project__knot[data-hung]')
         if (hung && e.pointerType === 'mouse' && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) setSwaying(true)
       }}
@@ -61,32 +62,5 @@ function ProjectRow({ index }: { index: number }) {
         )}
       </div>
     </article>
-  )
-}
-
-export default function Work() {
-  return (
-    <section id="work" className="section work" aria-labelledby="work-title">
-      <div className="work__bamboo" aria-hidden />
-      <div className="container">
-        <header className="work__head">
-          <div>
-            <h2 id="work-title" className="t-title">
-              Work
-            </h2>
-            <p className="t-lead">Things I’ve built and studied.</p>
-          </div>
-          <div className="work__mark" aria-hidden>
-            <span className="t-calligraphy">作品</span>
-            <Seal size={64} motif="bamboo" />
-          </div>
-        </header>
-        <div className="work__list">
-          {projects.map((_, i) => (
-            <ProjectRow key={i} index={i} />
-          ))}
-        </div>
-      </div>
-    </section>
   )
 }

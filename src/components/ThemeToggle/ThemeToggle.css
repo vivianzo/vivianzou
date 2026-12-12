@@ -1,0 +1,19 @@
+.theme-toggle {
+  display: grid;
+  place-items: center;
+  /* 22px icon, 32px to tap */
+  width: 32px;
+  height: 32px;
+  margin: -5px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.theme-toggle { transition: background-color 0.4s ease, color 0.4s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle { transition: none; }
+}

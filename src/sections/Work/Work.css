@@ -1,0 +1,54 @@
+.work {
+  overflow: clip;
+  /* how far 作品 sits out in the right margin, as far as that allows (the board: 99px past the words) */
+  --mark-out: calc(5px + clamp(0px, (100vw - 1128px) / 2 - 57px, 94px));
+}
+/* ink bamboo down the left edge, as on the board: tall sprays, one under the next */
+.work__bamboo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70px;
+  width: 340px;
+  background: var(--color-ink);
+  opacity: var(--bamboo-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  pointer-events: none;
+  -webkit-mask: url('../../assets/bamboo.webp') 0 0 / 340px 510px repeat-y;
+  mask: url('../../assets/bamboo.webp') 0 0 / 340px 510px repeat-y;
+  transition: opacity 0.4s ease;
+}
+.work__head { position: relative; }
+.work__head .t-lead { margin-top: 15px; }
+/* 作品 brushed down the right, its seal stamped below. Out of the flow, as on the board: it runs
+   down beside the first project rather than pushing the projects down */
+.work__mark {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  right: calc(-1 * var(--mark-out));
+  z-index: 2;
+  color: var(--color-text-primary);
+  user-select: none;
+}
+.work__list { margin-top: 66px; }
+
+/* 作品 runs down beside the first project: keep its words clear of whatever of it reaches in */
+@media (min-width: 861px) {
+  .work__list > .project:first-child .project__info { padding-right: max(0px, calc(124px - var(--mark-out))); }
+}
+@media (max-width: 860px) {
+  /* the projects stack: 作品 would sit on the first picture, so it goes back in the header's flow */
+  .work__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .work__mark { position: relative; right: auto; }
+  .work__bamboo { opacity: calc(var(--bamboo-opacity) * 0.5); }
+}
+@media (max-width: 600px) {
+  .work__mark { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .work__bamboo { transition: none; }
+}

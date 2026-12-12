@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
-import Seal from './Seal'
-import ThemeToggle from './ThemeToggle'
+import Seal from '../Seal/Seal'
+import ThemeToggle from '../ThemeToggle/ThemeToggle'
+import './Header.css'
 
 const LINKS = [
   { id: 'work', label: 'Work' },
