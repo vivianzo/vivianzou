@@ -103,10 +103,10 @@ const SECTIONS: Section[] = [
       // ribbon turns smoothly instead of kinking
       const sky = HERO.sky.slice(0, -2).map(lower).map(map)
       const hills = HERO.hills.slice(4, -1).map(map)
-      // and it ends just below the hills, heading down: Work turns it from there (the traced
-      // line's last swing to the left, under the art, made a wiggle before that turn). It must
-      // end past the hero's bottom edge (the art's y 386): the next layer only draws below it
-      const front = HERO.front.slice(2, 16).map(map)
+      // and it ends in the hills, heading down and to the right: Work turns it from there (the
+      // traced line's last wobble, under the art, made a kink in that turn). heroEnd is carried
+      // on past the hero's bottom edge in layout()
+      const front = HERO.front.slice(2, 13).map(map)
       return { points: [...sky, ...hills, ...front], marks: { heroFront: sky.length + hills.length, heroEnd: sky.length + hills.length + front.length - 1 } }
     },
   },
@@ -125,26 +125,33 @@ const SECTIONS: Section[] = [
       const thumbLeft = rs[0]?.thumb.left ?? b.left + b.width * 0.12
       const leftM = thumbLeft - Math.min(88, (thumbLeft - b.left) * 0.6)
       const rightM = textRight + Math.min(75, (right - textRight) * 0.6)
-      // the hero leaves it heading down just under the hills: one easy bend round to the right,
-      // over to 作品, well above where it comes back along under the header
+      // the hero leaves it heading down just under the hills: turn it right at once, and let it run
+      // down in one long easy slope to the top of 作
       const from = prev[prev.length - 1] ?? { x: b.left + b.width * 0.45, y: b.top }
       // (never lower than 110px above the first row's line, however far the hills hang down)
       const floor = rs[0] ? rs[0].knot.y - 110 : Infinity
-      const points: Pt[] = [
-        { x: from.x + b.width * 0.004, y: Math.min(from.y + 90, floor - 50), w: 0.55 },
-        { x: from.x + b.width * 0.06, y: Math.min(from.y + 150, floor), w: 0.8 },
-      ]
-      // across behind 作, round past its right and back under it
+      const points: Pt[] = [{ x: from.x + b.width * 0.045, y: Math.min(from.y + 110, floor - 60), w: 0.85 }]
+      // behind 作, then wide down the right side past the seal, under, and back up to the left onto
+      // the first row's line, joining it well before the words
       const c = document.querySelector('#work .work__mark .t-calligraphy')?.getBoundingClientRect()
+      let rejoin: number | null = null
       if (c && c.width) {
-        // 作 is the upper half of the column: cross its middle, then turn back below it
+        const cl = c.left + scrollX
+        const cr = c.right + scrollX
         const y = (f: number) => c.top + scrollY + c.height * f
-        points.push({ x: c.left + scrollX - 160, y: y(0.14), w: 1.05 })
-        // on screen, however little margin there is past it
-        points.push({ x: Math.min(c.right + scrollX + 60, right - 34), y: y(0.24), w: 0.8 })
-        points.push({ x: Math.min(c.right + scrollX + 97, right - 16), y: y(0.5), w: 0.35 })
-        // and dip low down the right side, below the first row's line, before rising back onto it
-        if (rs[0]) points.push({ x: Math.min(c.right + scrollX + 45, right - 30), y: rs[0].knot.y + 70, w: 0.45 })
+        const top = Math.min(y(0.06), floor)
+        points.push({ x: from.x + (cl - from.x) * 0.5, y: points[0].y + (top - points[0].y) * 0.6, w: 1.05 })
+        points.push({ x: cl - 40, y: top, w: 0.9 })
+        // across 作 and round its right, on screen however little margin there is past it
+        points.push({ x: Math.min(cr + 55, right - 30), y: y(0.22), w: 0.75 })
+        points.push({ x: Math.min(cr + 85, right - 16), y: y(0.75), w: 0.4 })
+        if (rs[0]) {
+          const k = rs[0].knot
+          // under the seal, then up and to the left, above the words
+          points.push({ x: cl + c.width * 0.55, y: Math.max(y(1.5), k.y + 160), w: 0.5 })
+          points.push({ x: cl - 120, y: k.y + 45, w: 0.95 })
+          rejoin = cl - 300
+        }
       }
       const hangs: Hang[] = []
       const hang = (k: Row['knot'], w: number) => {
@@ -158,8 +165,13 @@ const SECTIONS: Section[] = [
         if (kind === 0) {
           // in from the right, along above the row, out over the left margin
           if (i > 0) points.push({ x: rightM, y: k.y - 80, w: 0.8 })
-          points.push({ x: info.right, y: k.y - 6, w: 0.5 })
-          points.push({ x: mid, y: k.y, w: 1.1 })
+          // (the first row is joined from 作品's dip, further left)
+          // (kept well right of the knot, so the line never doubles back at it on narrow screens)
+          if (i === 0 && rejoin !== null) points.push({ x: Math.max(Math.min(mid, rejoin), k.x + 80), y: k.y, w: 1.1 })
+          else {
+            points.push({ x: info.right, y: k.y - 6, w: 0.5 })
+            points.push({ x: mid, y: k.y, w: 1.1 })
+          }
           hang(k, 0.85)
           points.push({ x: t.left + 70, y: k.y + 12, w: 1 })
           points.push({ x: leftM + 12, y: k.y + 110, w: 0.4 })
@@ -257,8 +269,17 @@ function layout() {
   const c = (curve = sampleCurve(points))
   const sAt = (i: number | undefined) => (i === undefined ? 0 : c.s[c.at[i]])
   hung = hangs.map((h) => ({ el: h.el, s: sAt(h.at) }))
-  marks = { start: 0, heroFront: sAt(at.heroFront), heroEnd: sAt(at.heroEnd), end: c.length }
   width = 26 * Math.min(1.15, Math.max(0.65, innerWidth / 1440))
+  marks = { start: 0, heroFront: sAt(at.heroFront), heroEnd: sAt(at.heroEnd), end: c.length }
+  // the hero's layer must reach past the hero's bottom edge (the next layer draws only below
+  // it), wherever the traced line stops: carry heroEnd on to there
+  const hero = document.getElementById('home')?.getBoundingClientRect()
+  if (hero) {
+    const edge = hero.bottom + scrollY + width
+    let i = indexAt(c, marks.heroEnd)
+    while (i < c.y.length - 1 && c.y[i] < edge) i++
+    marks.heroEnd = c.s[i]
+  }
   for (const l of layers) place(l)
   aim()
   if (reduced) drawn = target
