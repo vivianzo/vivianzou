@@ -28,6 +28,7 @@
   --color-ink: var(--sand-espresso);
   /* how strongly the ink artwork shows (the swirls read as a faint smoke on dark) */
   --ink-strength: 1;
+  --mountains-opacity: 1;
   --color-seal: var(--vermilion);
   --color-ribbon: var(--vermilion);
   --color-ribbon-shade: var(--vermilion-deep);
@@ -51,5 +52,6 @@
   --color-text-link: var(--night-taupe);
   --color-ink: var(--sand-sand);
   --ink-strength: 0.4;
+  --mountains-opacity: 0.85;
   --grain-opacity: 0.06;
 }

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import Header from './components/Header'
 import InkSwirls from './components/InkSwirls'
+import Mountains from './components/Mountains'
 
 export default function App() {
   // a shared link like …/#about: the sections only exist once React renders, after the
@@ -16,6 +17,7 @@ export default function App() {
       <main>
         <section id="home" aria-labelledby="home-title" style={{ position: 'relative', height: '100vh', overflow: 'hidden' }}>
           <InkSwirls />
+          <Mountains />
           <div className="container" style={{ height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
             <h1 id="home-title" className="t-display">
               Hi, I’m Vivian<span style={{ color: 'var(--color-seal)' }}>.</span>

@@ -82,7 +82,7 @@ export default function InkSwirls() {
 
   if (fallback) {
     return (
-      <div aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
+      <div className="ink-swirls" aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none' }}>
         {SWIRLS.map((s, i) => {
           // rect() in percent of the box: left/top/width
           const [x, y, w] = s.rect(100, 100, 1)
@@ -99,5 +99,5 @@ export default function InkSwirls() {
     )
   }
 
-  return <canvas ref={canvasRef} aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
+  return <canvas ref={canvasRef} className="ink-swirls" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }} />
 }
