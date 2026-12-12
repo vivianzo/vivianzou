@@ -35,6 +35,31 @@ const HERO = {
 /** How much lower the ribbon enters than on the board: eased out over its first stretch. */
 const SKY_DROP = 260
 
+/**
+ * Work on a narrow screen, where each project's words sit under its picture: the ribbon keeps
+ * to the side margins, and crosses over only just above each row's divider, clear of the text.
+ */
+function stackedWork(b: Rect, knots: { x: number; y: number; right: boolean }[]): Pt[] {
+  const rows = [...document.querySelectorAll('#work .project')].map((el) => el.getBoundingClientRect().top + scrollY)
+  const g = 14
+  const side = (k: { right: boolean }) => (k.right ? b.left + b.width - g : b.left + g)
+  // down the left margin from the hero, then each crossing just above a row's divider
+  let at = { x: b.left + g, y: b.top + 120, right: false }
+  const points: Pt[] = [{ ...at, w: 0.8 }]
+  knots.forEach((k, i) => {
+    const border = rows[i]
+    if (border !== undefined && side(at) !== side(k)) {
+      points.push({ x: side(at), y: border - 40, w: 0.85 })
+      points.push({ x: side(k), y: border + 6, w: 0.85 })
+    }
+    points.push({ x: k.x, y: k.y, w: 0.6 })
+    at = k
+  })
+  // and out down the same margin
+  points.push({ x: side(at), y: b.top + b.height - 60, w: 0.8 })
+  return points
+}
+
 const SECTIONS: Section[] = [
   {
     id: 'home',
@@ -58,17 +83,57 @@ const SECTIONS: Section[] = [
       return { points: [...sky, ...hills, ...front], marks: { heroFront: sky.length + hills.length, heroEnd: sky.length + hills.length + front.length - 1 } }
     },
   },
-  // Work, About and Contact: a simple path for now; each section's own ticket shapes it
   {
     id: 'work',
-    build: (b) => ({
-      points: [
-        { x: b.left + b.width * 0.16, y: b.top + b.height * 0.42, w: 0.7 },
-        { x: b.left + b.width * 0.78, y: b.top + b.height * 0.7, w: 1 },
-        { x: b.left + b.width * 0.62, y: b.top + b.height * 0.98, w: 0.55 },
-      ],
-    }),
+    // past 作品, then through the knot of each project's bow, swinging out to the left edge
+    // whenever it crosses from a bow on the left to one on the right
+    build: (b, prev) => {
+      const centre = (el: Element) => {
+        const r = el.getBoundingClientRect()
+        return { x: r.left + scrollX + r.width / 2, y: r.top + scrollY + r.height / 2 }
+      }
+      // each knot, and which edge of its picture the bow is tied to
+      const knots = [...document.querySelectorAll('#work .project__bow')].flatMap((el) => {
+        const knot = el.querySelector('.bow__knot')
+        return knot ? [{ ...centre(knot), right: el.getAttribute('data-side') === 'right' }] : []
+      })
+      if (matchMedia('(max-width: 860px)').matches) return { points: stackedWork(b, knots) }
+      const mark = document.querySelector('#work .work__mark')?.getBoundingClientRect()
+      const edge = b.left + Math.max(24, b.width * 0.025)
+      // the hero leaves it falling down and to the left: let it fall a little further, then turn
+      // it in a wide arc up toward 作品, rather than doubling back
+      const from = prev[prev.length - 1] ?? { x: b.left + b.width * 0.45, y: b.top }
+      const points: Pt[] = [
+        { x: from.x - b.width * 0.025, y: from.y + 90, w: 0.75 },
+        { x: from.x + b.width * 0.06, y: from.y + 190, w: 0.85 },
+      ]
+      if (mark && mark.width) points.push({ x: mark.right + scrollX + 24, y: mark.top + scrollY + mark.height * 0.55, w: 1 })
+      // out past the right edge and back in under the first project's words, to its bow
+      if (knots[0]?.right) {
+        // in the margin beyond the text column, however wide that margin is
+        const inner = document.querySelector('#work .work__list')?.getBoundingClientRect()
+        const textRight = inner ? inner.right + scrollX : b.left + b.width * 0.9
+        points.push({ x: textRight + (b.left + b.width - textRight) * 0.55, y: knots[0].y - 110, w: 1 })
+        points.push({ x: knots[0].x + b.width * 0.2, y: knots[0].y + 20, w: 0.85 })
+      }
+      knots.forEach((k, i) => {
+        points.push({ x: k.x, y: k.y, w: 0.6 })
+        const next = knots[i + 1]
+        if (!next) return
+        if (!k.right && next.right) {
+          points.push({ x: edge, y: k.y + (next.y - k.y) * 0.45, w: 0.95 })
+          points.push({ x: k.x + (next.x - k.x) * 0.5, y: next.y - 20, w: 0.9 })
+        } else {
+          points.push({ x: k.x + (next.x - k.x) * 0.45, y: k.y + (next.y - k.y) * 0.55, w: 0.95 })
+        }
+      })
+      const last = knots[knots.length - 1]
+      if (last) points.push(!last.right ? { x: edge, y: last.y + 220, w: 0.9 } : { x: last.x - 150, y: last.y + 180, w: 0.9 })
+      points.push({ x: b.left + b.width * 0.3, y: b.top + b.height - 40, w: 0.8 })
+      return { points }
+    },
   },
+  // About and Contact: a simple path for now; each section's own ticket shapes it
   {
     id: 'about',
     build: (b) => ({

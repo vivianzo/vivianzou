@@ -3,6 +3,7 @@ import Header from './components/Header'
 import InkSwirls from './components/InkSwirls'
 import Mountains from './components/Mountains'
 import Thread from './components/Thread'
+import Work from './components/Work'
 
 export default function App() {
   // a shared link like …/#about: the sections only exist once React renders, after the
@@ -31,12 +32,7 @@ export default function App() {
         </section>
         <div className="after-hero">
           <Thread from="heroFront" to="end" />
-          <section id="work" className="section" aria-labelledby="work-title">
-            <div className="container">
-              <h2 id="work-title" className="t-title">Work</h2>
-              <p className="t-lead">Things I’ve built and studied.</p>
-            </div>
-          </section>
+          <Work />
           <section id="about" className="section" aria-labelledby="about-title">
             <div className="container">
               <h2 id="about-title" className="t-title">About</h2>

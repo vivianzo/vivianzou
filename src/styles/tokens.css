@@ -28,6 +28,7 @@
   /* how strongly the ink artwork shows (the swirls read as a faint smoke on dark) */
   --ink-strength: 1;
   --mountains-opacity: 1;
+  --bamboo-opacity: 0.42;
   --color-seal: var(--vermilion);
   /* the seal's vermilion, a shade deeper: dyed silk */
   --color-ribbon: #933f34;
@@ -59,5 +60,6 @@
   /* on dark, the seal's own vermilion reads better than the deeper dye */
   --color-ribbon: var(--vermilion);
   --mountains-opacity: 0.85;
+  --bamboo-opacity: 0.3;
   --grain-opacity: 0.06;
 }

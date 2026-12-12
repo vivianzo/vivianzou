@@ -1,7 +1,51 @@
 import { useId } from 'react'
 
-/** The blossom seal (from the Figma "Blossom mark"): carved stone with a grainy, slightly uneven print. */
-export default function Seal({ size = 48 }: { size?: number }) {
+/** The blossom carved into the home seal (the Figma "Blossom mark"). */
+const BLOSSOM = (
+  <>
+    <g fill="var(--sand-sand)">
+      <circle cx="22.75" cy="15.13" r="5.92" />
+      <circle cx="32.06" cy="20.07" r="5.6" />
+      <circle cx="30.22" cy="30.45" r="6.08" />
+      <circle cx="19.79" cy="31.91" r="5.44" />
+      <circle cx="15.18" cy="22.45" r="5.76" />
+      <circle cx="24" cy="24" r="6" />
+    </g>
+    <g stroke="var(--vermilion)" strokeWidth="0.72">
+      <path d="M24 24L23 16.87M24 24L30.47 20.84M24 24L29 29.18M24 24L20.62 30.36M24 24L16.91 22.75" />
+    </g>
+    <g fill="var(--vermilion)">
+      <circle cx="23" cy="16.87" r="0.96" />
+      <circle cx="30.47" cy="20.84" r="0.96" />
+      <circle cx="29" cy="29.18" r="0.96" />
+      <circle cx="20.62" cy="30.36" r="0.96" />
+      <circle cx="16.91" cy="22.75" r="0.96" />
+      <circle cx="24" cy="24" r="2.4" />
+    </g>
+  </>
+)
+
+/** Bamboo, for the Work seal (the Figma Seal, Motif=Bamboo): its 36px motif box, fitted to 48. */
+const BAMBOO = (
+  <g fill="var(--sand-sand)" transform="translate(10.4 11.2) scale(0.8)">
+    <path d="M11.2 0H8.4C7.6268 0 7 0.626801 7 1.4V8C7 8.7732 7.6268 9.4 8.4 9.4H11.2C11.9732 9.4 12.6 8.7732 12.6 8V1.4C12.6 0.626801 11.9732 0 11.2 0Z" />
+    <path d="M11.2 10.8H8.4C7.6268 10.8 7 11.4268 7 12.2V19.8C7 20.5732 7.6268 21.2 8.4 21.2H11.2C11.9732 21.2 12.6 20.5732 12.6 19.8V12.2C12.6 11.4268 11.9732 10.8 11.2 10.8Z" />
+    <path d="M11.2 22.6H8.4C7.6268 22.6 7 23.2268 7 24V30.6C7 31.3732 7.6268 32 8.4 32H11.2C11.9732 32 12.6 31.3732 12.6 30.6V24C12.6 23.2268 11.9732 22.6 11.2 22.6Z" />
+    <path d="M22.2 6H20.2C19.5373 6 19 6.53726 19 7.2V12.8C19 13.4627 19.5373 14 20.2 14H22.2C22.8627 14 23.4 13.4627 23.4 12.8V7.2C23.4 6.53726 22.8627 6 22.2 6Z" />
+    <path d="M22.2 15.3H20.2C19.5373 15.3 19 15.8373 19 16.5V22.1C19 22.7627 19.5373 23.3 20.2 23.3H22.2C22.8627 23.3 23.4 22.7627 23.4 22.1V16.5C23.4 15.8373 22.8627 15.3 22.2 15.3Z" />
+    <path d="M22.2 24.6H20.2C19.5373 24.6 19 25.1373 19 25.8V30.8C19 31.4627 19.5373 32 20.2 32H22.2C22.8627 32 23.4 31.4627 23.4 30.8V25.8C23.4 25.1373 22.8627 24.6 22.2 24.6Z" />
+    <path d="M12.6 10C18 5 26 3.5 33 5C26 8.5 18 10 12.6 10Z" />
+    <path d="M12.6 11C19 11.5 26 15 31 20C24 18.5 18 15 12.6 11Z" />
+    <path d="M23.4 15C26 11.5 30 10 34 10.5C31 13.5 27 15 23.4 15Z" />
+    <path d="M7 22C4 18 1.5 17 0 17.5C2 21 4.5 22.5 7 22Z" />
+  </g>
+)
+
+/**
+ * A vermilion seal: carved stone with a grainy, slightly uneven print. The motif is the home
+ * seal's blossom, or bamboo for Work.
+ */
+export default function Seal({ size = 48, motif = 'blossom' }: { size?: number; motif?: 'blossom' | 'bamboo' }) {
   // unique per instance, so two seals on the page don't share (or lose) the filter
   const filter = 'seal-print-' + useId().replace(/[^a-zA-Z0-9]/g, '')
   return (
@@ -9,25 +53,7 @@ export default function Seal({ size = 48 }: { size?: number }) {
       <g filter={`url(#${filter})`}>
         <path d="M0 -1.2L5.36 0.56L10.64 0.24L16 0.56L21.36 0.08L26.64 0.96L32 0.8L37.36 0.64L42.64 0.88L47.2 0L47.68 5.36L48.56 10.64L47.2 16L48.72 21.36L47.36 26.64L48.64 32L48.8 37.36L47.12 42.64L48 48.96L42.64 47.6L37.36 48.72L32 48.24L26.64 47.36L21.36 48.56L16 47.92L10.64 47.84L5.36 48H-1.36L-0.88 42.64L-0.4 37.36L0.24 32L-0.88 26.64L-0.24 21.36L0.48 16L-0.88 10.64L0.96 5.36L0 -1.2Z" fill="var(--vermilion)" />
         <path d="M4 3.2L8.48 4L12.88 3.44L17.36 3.76L21.76 4.48L26.24 3.68L30.64 3.52L35.12 3.92H39.52L43.36 4L44 8.48L43.76 12.88L44.4 17.36L43.6 21.76L43.84 26.24L43.76 30.64L43.52 35.12L43.84 39.52L44 44.64L39.52 44L35.12 43.52L30.64 43.76L26.24 43.6L21.76 44.56L17.36 44.4L12.88 43.76L8.48 44.24L4.32 44L4.48 39.52L4.4 35.12L3.84 30.64L4.48 26.24L4.4 21.76L4.56 17.36L3.44 12.88L3.52 8.48L4 3.2Z" stroke="var(--sand-sand)" strokeWidth="2.08" />
-        <g fill="var(--sand-sand)">
-          <circle cx="22.75" cy="15.13" r="5.92" />
-          <circle cx="32.06" cy="20.07" r="5.6" />
-          <circle cx="30.22" cy="30.45" r="6.08" />
-          <circle cx="19.79" cy="31.91" r="5.44" />
-          <circle cx="15.18" cy="22.45" r="5.76" />
-          <circle cx="24" cy="24" r="6" />
-        </g>
-        <g stroke="var(--vermilion)" strokeWidth="0.72">
-          <path d="M24 24L23 16.87M24 24L30.47 20.84M24 24L29 29.18M24 24L20.62 30.36M24 24L16.91 22.75" />
-        </g>
-        <g fill="var(--vermilion)">
-          <circle cx="23" cy="16.87" r="0.96" />
-          <circle cx="30.47" cy="20.84" r="0.96" />
-          <circle cx="29" cy="29.18" r="0.96" />
-          <circle cx="20.62" cy="30.36" r="0.96" />
-          <circle cx="16.91" cy="22.75" r="0.96" />
-          <circle cx="24" cy="24" r="2.4" />
-        </g>
+        {motif === 'bamboo' ? BAMBOO : BLOSSOM}
       </g>
       <defs>
         {/* speckles of paper showing through the ink, then a slight wobble, as in the design */}

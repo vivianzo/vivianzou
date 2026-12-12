@@ -122,6 +122,102 @@ a:hover { color: var(--color-text-primary); }
 }
 .thread__ribbon { fill: var(--color-ribbon); }
 .after-hero { position: relative; }
+/* below the hero the ribbon runs over the pictures but under the words */
+.after-hero > .thread { z-index: 1; }
+.after-hero .t-title, .after-hero .t-lead, .project__info { position: relative; z-index: 2; }
+
+/* ---- Work */
+
+.work { overflow: clip; }
+/* ink bamboo down the left edge, as on the board: tall sprays, one under the next */
+.work__bamboo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -70px;
+  width: 340px;
+  background: var(--color-ink);
+  opacity: var(--bamboo-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  pointer-events: none;
+  -webkit-mask: url('../assets/bamboo.webp') 0 0 / 340px 510px repeat-y;
+  mask: url('../assets/bamboo.webp') 0 0 / 340px 510px repeat-y;
+  transition: opacity 0.4s ease;
+}
+.work__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.work__head .t-lead { margin-top: 15px; }
+/* 作品 brushed down the right, its seal stamped below */
+.work__mark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin-right: -5px;
+  color: var(--color-text-primary);
+  user-select: none;
+}
+.work__list { margin-top: 66px; }
+
+.project {
+  display: grid;
+  grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+  gap: 48px;
+  align-items: center;
+  padding: 40px 0;
+  border-top: 1px solid var(--color-border-default);
+}
+.project__thumb {
+  position: relative;
+  aspect-ratio: 520 / 320;
+  border-radius: 8px;
+  background: var(--color-surface-card);
+}
+.project__thumb > img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }
+/* a faint wash of colour over each placeholder, in turn */
+.project__thumb--celadon { background: color-mix(in srgb, var(--color-surface-card) 86%, #8fa58a); }
+.project__thumb--indigo { background: color-mix(in srgb, var(--color-surface-card) 88%, #5d6f93); }
+.project__thumb--ochre { background: color-mix(in srgb, var(--color-surface-card) 86%, #c49a55); }
+.project__info { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.project__info > * { margin: 0; }
+.project__number { color: var(--color-seal); letter-spacing: 1.5px; }
+.project__blurb { font-size: 16px; line-height: 1.6; color: var(--color-text-secondary); }
+.project__tags { color: var(--color-text-secondary); }
+.project__link { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
+
+/* the bow: its knot sits on the given point, turned as on the board. Over the ribbon, but
+   under the words beside it (they come later, at the same level) */
+.project__bow {
+  position: absolute;
+  z-index: 2;
+  left: var(--bx);
+  top: var(--by);
+  width: 146px;
+  height: 136px;
+  margin: -36.7px 0 0 -73px;
+  transform: rotate(19.5deg);
+  transform-origin: 73px 36.7px;
+  pointer-events: none;
+  opacity: var(--ribbon-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+}
+.bow { display: block; overflow: visible; fill: var(--color-ribbon); }
+.bow > * { transform-box: view-box; transform-origin: 73px 36.7px; }
+/* untied: nothing but the knot. Tying draws the loops out from it, then lets the tails fall */
+.bow__loop { transform: scale(0.2); opacity: 0; transition: transform 0.55s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.2s ease; }
+.bow__tail { transform: scaleY(0); transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.3, 1) 0.2s; }
+.bow__knot { opacity: 0; transition: opacity 0.2s ease; }
+.bow.is-tied > * { transform: none; opacity: 1; }
+
+@media (max-width: 860px) {
+  .project { grid-template-columns: 1fr; gap: 28px; }
+  /* no room past the picture's edge: tie it just inside, and near the top, so its tails
+     hang over the picture rather than the words below */
+  .project__bow { scale: 0.8; left: min(var(--bx), 86%); top: min(var(--by), 30%); }
+  .work__bamboo { opacity: calc(var(--bamboo-opacity) * 0.5); }
+}
+@media (max-width: 600px) {
+  .work__mark { display: none; }
+}
 
 /* ---- header (sizes from the Figma "Header": 112 tall, seal 48, nav items 32 apart) */
 
@@ -189,5 +285,7 @@ a:hover { color: var(--color-text-primary); }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  body, body::after, .t-lead, a, .theme-toggle, .site-header, .site-header__inner, .site-nav__mark, .site-nav__mark.is-shown, .mountains { transition: none; }
+  body, body::after, .t-lead, a, .theme-toggle, .site-header, .site-header__inner, .site-nav__mark, .site-nav__mark.is-shown, .mountains, .work__bamboo { transition: none; }
+  /* bows are simply tied */
+  .bow > * { transform: none; opacity: 1; transition: none; }
 }
