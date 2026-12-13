@@ -1,5 +1,5 @@
-import { ribbonPath, sampleCurve, indexAt, type Pt, type Samples } from './ribbon'
-import { SECTIONS, type Hang, type Mark } from './routes'
+import { ribbonPath, ribbonWidth, sampleCurve, indexAt, type Pt, type Samples } from './ribbon'
+import { SECTIONS, type Hang, type Mark, type Span } from './routes'
 
 /**
  * The red thread: one ribbon through the whole page.
@@ -17,7 +17,7 @@ type Layer = { el: SVGSVGElement; from: Mark; to: Mark; ox: number; oy: number; 
 
 const layers = new Set<Layer>()
 let curve: Samples | null = null
-let marks: Record<Mark, number> = { start: 0, heroFront: 0, heroEnd: 0, end: 0 }
+let marks: Record<Mark, number> = { start: 0, heroFront: 0, heroEnd: 0, aboutIn: 0, aboutOut: 0, end: 0 }
 let drawn = 0
 let target = 0
 let raf = 0
@@ -26,31 +26,48 @@ let reduced = false
 let width = 24
 /** Hung things, and how far along the thread each hangs (arc length). */
 let hung: { el: Element; s: number; on?: boolean }[] = []
+/** Stretches whose progress something follows (arc lengths), and the progress it was last told. */
+let spans: { s0: number; s1: number; set: (p: number) => void; p?: number }[] = []
 
 function layout() {
   const points: Pt[] = []
   const at: Partial<Record<Mark, number>> = {}
   const hangs: Hang[] = []
+  const follow: Span[] = []
   for (const sec of SECTIONS) {
     const el = document.getElementById(sec.id)
     if (!el) continue
     const r = el.getBoundingClientRect()
-    const { points: p, marks: m, hangs: hs } = sec.build({ left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height }, points)
+    const { points: p, marks: m, hangs: hs, spans: ss } = sec.build({ left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height }, points)
     for (const [k, i] of Object.entries(m ?? {})) at[k as Mark] = points.length + i
     for (const h of hs ?? []) hangs.push({ el: h.el, at: points.length + h.at })
+    for (const sp of ss ?? []) follow.push({ from: points.length + sp.from, to: points.length + sp.to, set: sp.set })
     points.push(...p)
   }
   if (points.length < 2) {
     // nothing to thread through (sections missing): draw nothing
     curve = null
+    spans = []
     for (const l of layers) l.path.removeAttribute('d')
     return
   }
   const c = (curve = sampleCurve(points))
   const sAt = (i: number | undefined) => (i === undefined ? 0 : c.s[c.at[i]])
   hung = hangs.map((h) => ({ el: h.el, s: sAt(h.at) }))
-  width = 26 * Math.min(1.15, Math.max(0.65, innerWidth / 1440))
-  marks = { start: 0, heroFront: sAt(at.heroFront), heroEnd: sAt(at.heroEnd), end: c.length }
+  // (told their progress afresh on the next draw, since what follows them was measured anew)
+  spans = follow.map((sp) => ({ s0: sAt(sp.from), s1: sAt(sp.to), set: sp.set }))
+  width = ribbonWidth()
+  // About draws its own stretch of the thread (lib/thread/bundle.ts): the page's layers skip it.
+  // Without About, it all runs on
+  const about = at.aboutIn !== undefined && at.aboutOut !== undefined
+  marks = {
+    start: 0,
+    heroFront: sAt(at.heroFront),
+    heroEnd: sAt(at.heroEnd),
+    aboutIn: about ? sAt(at.aboutIn) : c.length,
+    aboutOut: about ? sAt(at.aboutOut) : c.length,
+    end: c.length,
+  }
   // the hero's layer must reach past the hero's bottom edge (the next layer draws only below
   // it), wherever the traced line stops: carry heroEnd on to there
   const hero = document.getElementById('home')?.getBoundingClientRect()
@@ -94,12 +111,20 @@ function draw() {
   for (const l of layers) {
     const from = marks[l.from]
     const to = Math.min(marks[l.to], drawn)
-    l.path.setAttribute('d', ribbonPath(curve, from, to, drawn, width, l.ox, l.oy, l.h))
+    // (a layer the head has passed the end of runs on at full width into the next: only the
+    // head itself tapers)
+    const head = drawn > marks[l.to] ? Infinity : drawn
+    l.path.setAttribute('d', ribbonPath(curve, from, to, head, width, l.ox, l.oy, l.h))
   }
   // hang each thing once the thread's head is past it; take it down if the thread draws back
   for (const h of hung) {
     const on = drawn >= h.s
     if (on !== h.on) h.el.toggleAttribute('data-hung', (h.on = on))
+  }
+  // and tell whatever follows a stretch how far along it the head is, 0 to 1
+  for (const sp of spans) {
+    const p = sp.s1 > sp.s0 ? Math.min(1, Math.max(0, (drawn - sp.s0) / (sp.s1 - sp.s0))) : drawn >= sp.s0 ? 1 : 0
+    if (p !== sp.p) sp.set((sp.p = p))
   }
 }
 
@@ -175,6 +200,12 @@ function stop() {
   drawn = 0
   for (const h of hung) h.el.removeAttribute('data-hung')
   hung = []
+  spans = []
+}
+
+/** Lay the thread out again (something it goes round was added, without changing the page's size). */
+export function relayoutThread() {
+  if (layers.size) relayout()
 }
 
 /** Show the stretch of the thread between two marks in this <svg> (which covers its container). */

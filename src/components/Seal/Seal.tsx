@@ -41,11 +41,30 @@ const BAMBOO = (
   </g>
 )
 
+/** An orchid, for the About seal (the Figma Seal, Motif=Orchid): its 36px motif box, fitted to 48. */
+const ORCHID = (
+  <g transform="translate(9.6 9.6) scale(0.8)">
+    <g stroke="var(--sand-sand)" strokeLinecap="round">
+      <path d="M5.19721 33.2684C9.09674 20.5093 17.7748 11.0918 34.0846 7.22003" strokeWidth="3.4" />
+      <path d="M8.18971 33.4777C12.6683 26.7737 19.9302 23.2718 29.9059 23.9693" strokeWidth="2.8" />
+      <path d="M4.2693 32.2011C3.76003 25.1484 6.24346 18.3049 11.6498 12.6683" strokeWidth="2.4" />
+    </g>
+    <g fill="var(--sand-sand)">
+      <path d="M27.8777 17.1413C29.0691 16.5602 29.0535 14.0772 27.843 11.5952C26.6325 9.11328 24.6854 7.5723 23.494 8.15335C22.3027 8.73441 22.3182 11.2175 23.5288 13.6994C24.7393 16.1814 26.6864 17.7223 27.8777 17.1413Z" />
+      <path d="M26.4694 18.2156C27.0505 19.4069 29.5335 19.3913 32.0155 18.1808C34.4974 16.9703 36.0384 15.0232 35.4574 13.8318C34.8763 12.6405 32.3933 12.6561 29.9113 13.8666C27.4294 15.0771 25.8884 17.0242 26.4694 18.2156Z" />
+      <path d="M20.7849 15.1118C19.9792 15.9461 20.6788 17.9286 22.3473 19.5399C24.0159 21.1513 26.0217 21.7812 26.8273 20.9469C27.633 20.1126 26.9335 18.13 25.2649 16.5187C23.5963 14.9074 21.5906 14.2775 20.7849 15.1118Z" />
+      <path d="M26.8196 17.9393C27.9215 18.0164 28.8772 17.1856 28.9543 16.0837C29.0313 14.9818 28.2005 14.0261 27.0986 13.9491C25.9968 13.872 25.0411 14.7028 24.964 15.8047C24.887 16.9066 25.7177 17.8623 26.8196 17.9393Z" />
+    </g>
+  </g>
+)
+
+const MOTIFS = { blossom: BLOSSOM, bamboo: BAMBOO, orchid: ORCHID }
+
 /**
  * A vermilion seal: carved stone with a grainy, slightly uneven print. The motif is the home
- * seal's blossom, or bamboo for Work.
+ * seal's blossom, bamboo for Work, or an orchid for About.
  */
-export default function Seal({ size = 48, motif = 'blossom' }: { size?: number; motif?: 'blossom' | 'bamboo' }) {
+export default function Seal({ size = 48, motif = 'blossom' }: { size?: number; motif?: keyof typeof MOTIFS }) {
   // unique per instance, so two seals on the page don't share (or lose) the filter
   const filter = 'seal-print-' + useId().replace(/[^a-zA-Z0-9]/g, '')
   return (
@@ -53,7 +72,7 @@ export default function Seal({ size = 48, motif = 'blossom' }: { size?: number; 
       <g filter={`url(#${filter})`}>
         <path d="M0 -1.2L5.36 0.56L10.64 0.24L16 0.56L21.36 0.08L26.64 0.96L32 0.8L37.36 0.64L42.64 0.88L47.2 0L47.68 5.36L48.56 10.64L47.2 16L48.72 21.36L47.36 26.64L48.64 32L48.8 37.36L47.12 42.64L48 48.96L42.64 47.6L37.36 48.72L32 48.24L26.64 47.36L21.36 48.56L16 47.92L10.64 47.84L5.36 48H-1.36L-0.88 42.64L-0.4 37.36L0.24 32L-0.88 26.64L-0.24 21.36L0.48 16L-0.88 10.64L0.96 5.36L0 -1.2Z" fill="var(--vermilion)" />
         <path d="M4 3.2L8.48 4L12.88 3.44L17.36 3.76L21.76 4.48L26.24 3.68L30.64 3.52L35.12 3.92H39.52L43.36 4L44 8.48L43.76 12.88L44.4 17.36L43.6 21.76L43.84 26.24L43.76 30.64L43.52 35.12L43.84 39.52L44 44.64L39.52 44L35.12 43.52L30.64 43.76L26.24 43.6L21.76 44.56L17.36 44.4L12.88 43.76L8.48 44.24L4.32 44L4.48 39.52L4.4 35.12L3.84 30.64L4.48 26.24L4.4 21.76L4.56 17.36L3.44 12.88L3.52 8.48L4 3.2Z" stroke="var(--sand-sand)" strokeWidth="2.08" />
-        {motif === 'bamboo' ? BAMBOO : BLOSSOM}
+        {MOTIFS[motif]}
       </g>
       <defs>
         {/* speckles of paper showing through the ink, then a slight wobble, as in the design */}
