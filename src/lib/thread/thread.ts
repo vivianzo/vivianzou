@@ -15,6 +15,8 @@ import { SECTIONS, type Hang, type Mark, type Span } from './routes'
 
 type Layer = { el: SVGSVGElement; from: Mark; to: Mark; ox: number; oy: number; h: number; path: SVGPathElement }
 
+/** px of scroll before the page's bottom over which the line it's drawn to moves on down (see aim()). */
+const LAST_STRETCH = 300
 const layers = new Set<Layer>()
 let curve: Samples | null = null
 let marks: Record<Mark, number> = { start: 0, heroFront: 0, heroEnd: 0, aboutIn: 0, aboutOut: 0, end: 0 }
@@ -93,14 +95,21 @@ function place(l: Layer) {
   l.el.style.setProperty('--oy', `${l.oy}px`)
 }
 
-/** How far the ribbon should be drawn: up to where it first passes the line 75% down the screen. */
+/**
+ * How far the ribbon should be drawn: up to where it first passes the line 75% down the screen.
+ * Over the last stretch of scrolling that line moves on down, past the bottom of the screen, so
+ * its end (which may sit below the 75% line) is drawn by the time the page is scrolled to the
+ * bottom, and doesn't jump back for a little scroll up there.
+ */
 function aim() {
   if (!curve) return
   if (reduced) {
     target = curve.length
     return
   }
-  const line = scrollY + innerHeight * 0.75
+  const toBottom = document.documentElement.scrollHeight - (scrollY + innerHeight)
+  const last = Math.min(1, Math.max(0, 1 - toBottom / LAST_STRETCH))
+  const line = scrollY + innerHeight * (0.75 + 0.3 * last)
   let i = indexAt(curve, marks.heroEnd)
   while (i < curve.y.length - 1 && curve.y[i] < line) i++
   target = Math.max(marks.heroEnd, curve.s[i])

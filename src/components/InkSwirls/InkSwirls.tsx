@@ -1,20 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import swirlUrl from '../../assets/swirl.webp'
 import wispUrl from '../../assets/wisp.webp'
-import { InkSwirls as Engine, SWIRLS, type InkImage } from '../../lib/inkSwirls'
+import { InkSwirls as Engine, SWIRLS, type Swirl } from '../../lib/inkSwirls'
 import { useTheme } from '../../lib/theme'
 import './InkSwirls.css'
 
-const URLS: Record<InkImage, string> = { swirl: swirlUrl, wisp: wispUrl }
+const HERO_PAINTINGS: Record<string, string> = { swirl: swirlUrl, wisp: wispUrl }
+const INK = ['--color-ink']
 
-/** The theme's ink: --color-ink as RGB 0–1 (espresso in light, sand in dark) and --ink-strength. */
-function themeInk(): { inkColor: [number, number, number]; inkStrength: number } {
-  const css = getComputedStyle(document.documentElement)
-  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(css.getPropertyValue('--color-ink').trim())
-  const inkColor: [number, number, number] = m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [0x3a / 255, 0x30 / 255, 0x2a / 255]
-  const s = parseFloat(css.getPropertyValue('--ink-strength'))
-  const inkStrength = Number.isFinite(s) ? s : 1
-  return { inkColor, inkStrength }
+type RGB = [number, number, number]
+type Ink = { inkColors: RGB[]; inkStrength: number }
+
+/**
+ * The colours to paint in, as RGB 0–1, and how strongly, from the custom properties named by
+ * `colors` and `strength` as they apply to `el` (so a section can set its own).
+ */
+function readInk(el: Element, colors: string[], strength: string): Ink {
+  const css = getComputedStyle(el)
+  const inkColors = colors.map((c): RGB => {
+    const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(css.getPropertyValue(c).trim())
+    return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [0x3a / 255, 0x30 / 255, 0x2a / 255]
+  })
+  const s = parseFloat(css.getPropertyValue(strength))
+  return { inkColors, inkStrength: Number.isFinite(s) ? s : 1 }
 }
 
 function load(src: string) {
@@ -23,35 +31,62 @@ function load(src: string) {
   return img.decode().then(() => img)
 }
 
-/**
- * Ink swirls behind the hero that you can stir with the pointer. Fills its positioned parent.
- * Where WebGL2 isn't available, the same swirls are shown as still images.
- */
-export default function InkSwirls() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [fallback, setFallback] = useState(false)
-  const engineRef = useRef<Engine | null>(null)
-  const theme = useTheme()
+type Props = {
+  /** The paintings (dark ink on white paper), by name. The hero's swirl and wisp by default. */
+  paintings?: Record<string, string>
+  /** Where each painting is laid, back to front. The hero's by default. */
+  layers?: Swirl[]
+  /** The custom properties holding the colours to paint in (each a #rrggbb), which the layers
+   * pick from by `tone`. Just the ink by default. */
+  colors?: string[]
+  /** The custom property holding how strongly (it multiplies each layer's opacity). */
+  strength?: string
+  className?: string
+}
 
+/**
+ * Ink paintings that drift slowly and that you can stir with the pointer, like wet watercolor:
+ * the hero's swirls, by default. Fills its positioned parent, unless `className` places it.
+ * The paintings and their layout are read once, when it mounts. Where WebGL2 isn't available,
+ * the same paintings are shown as still images.
+ */
+export default function InkSwirls({ paintings = HERO_PAINTINGS, layers = SWIRLS, colors = INK, strength = '--ink-strength', className = '' }: Props) {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const stillRef = useRef<HTMLDivElement>(null)
+  const [fallback, setFallback] = useState(false)
+  const [ink, setInk] = useState<Ink | null>(null)
+  const engineRef = useRef<Engine | null>(null)
+  const setup = useRef({ paintings, layers, colors, strength })
+  const theme = useTheme()
+  // (for the still fallback's filters: plain characters, so url(#…) needs no escaping)
+  const id = 'ink' + useId().replace(/[^a-z0-9]/gi, '')
+
+  // recolour with the theme
   useEffect(() => {
-    const { inkColor, inkStrength } = themeInk()
-    engineRef.current?.setInk(inkColor, inkStrength)
-  }, [theme])
+    const el = canvasRef.current ?? stillRef.current
+    if (!el) return
+    const next = readInk(el, setup.current.colors, setup.current.strength)
+    if (fallback) setInk(next)
+    else engineRef.current?.setInk(next.inkColors, next.inkStrength)
+  }, [theme, fallback])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
+    const { paintings, layers, colors, strength } = setup.current
     const motion = matchMedia('(prefers-reduced-motion: reduce)')
     let engine: Engine | null = null
     let resize: ResizeObserver | undefined
     let onScreen: IntersectionObserver | undefined
     let cancelled = false
+    const names = Object.keys(paintings)
 
-    Promise.all([load(swirlUrl), load(wispUrl)])
-      .then(([swirl, wisp]) => {
+    Promise.all(names.map((k) => load(paintings[k])))
+      .then((imgs) => {
         if (cancelled) return
+        const images = Object.fromEntries(names.map((k, i) => [k, imgs[i]]))
         try {
-          engine = new Engine(canvas, { images: { swirl, wisp }, ...themeInk(), reducedMotion: motion.matches, onFail: () => setFallback(true) })
+          engine = new Engine(canvas, { images, swirls: layers, ...readInk(canvas, colors, strength), reducedMotion: motion.matches, onFail: () => setFallback(true) })
         } catch {
           setFallback(true)
           return
@@ -82,23 +117,33 @@ export default function InkSwirls() {
   }, [])
 
   if (fallback) {
+    // the paintings as they'd start, each dyed as the engine draws it: an SVG filter turns how
+    // dark the painting is at each point into that much of its colour (at its opacity). (How dark
+    // is taken from what's there, so the margin a filter works over round the picture stays clear)
+    const { paintings, layers: laid } = setup.current
+    const filters = laid.map((s, i) => {
+      const [r, g, b] = ink?.inkColors[s.tone ?? 0] ?? ink?.inkColors[0] ?? [0, 0, 0]
+      const a = s.opacity * (ink?.inkStrength ?? 1)
+      return { id: `${id}-${i}`, values: `0 0 0 0 ${r} 0 0 0 0 ${g} 0 0 0 0 ${b} ${-a} 0 0 ${a} 0` }
+    })
     return (
-      <div className="ink-swirls ink-swirls--still" aria-hidden>
-        {SWIRLS.map((s, i) => {
-          // rect() in percent of the box: left/top/width
-          const [x, y, w] = s.rect(100, 100, 1)
-          return (
-            <img
-              key={i}
-              src={URLS[s.image]}
-              alt=""
-              style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, opacity: s.opacity * (theme === 'dark' ? 0.4 : 1), ...(theme === 'dark' ? { filter: 'invert(1)', mixBlendMode: 'screen' } : { mixBlendMode: 'multiply' }) }}
-            />
-          )
-        })}
+      <div ref={stillRef} className={`ink-swirls ink-swirls--still ${className}`} aria-hidden>
+        <svg width="0" height="0" style={{ position: 'absolute' }}>
+          {filters.map((f) => (
+            <filter key={f.id} id={f.id} colorInterpolationFilters="sRGB">
+              <feColorMatrix type="matrix" values={f.values} />
+            </filter>
+          ))}
+        </svg>
+        {ink &&
+          laid.map((s, i) => {
+            // rect() in percent of the box: left/top/width
+            const [x, y, w] = s.rect(100, 100, 1)
+            return <img key={i} src={paintings[s.image]} alt="" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, filter: `url(#${filters[i].id})` }} />
+          })}
       </div>
     )
   }
 
-  return <canvas ref={canvasRef} className="ink-swirls" aria-hidden />
+  return <canvas ref={canvasRef} className={`ink-swirls ${className}`} aria-hidden />
 }

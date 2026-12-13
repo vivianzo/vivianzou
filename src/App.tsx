@@ -20,10 +20,9 @@ export default function App() {
       <main>
         <Hero />
         {/* past the hero the thread runs on behind everything below, but for About's stretch,
-            which About draws itself */}
+            which About draws itself, and Contact's, which shows only inside Contact */}
         <div className="after-hero">
           <Thread from="heroFront" to="aboutIn" />
-          <Thread from="aboutOut" to="end" />
           <Work />
           <About />
           <Contact />

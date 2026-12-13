@@ -1,0 +1,179 @@
+/* Contact (Final board, Contact): the words on the right, 联系 beside them, New York along the bottom */
+.contact {
+  /* how strongly the skyline shows: on dark it's pale ink, held back */
+  --skyline-opacity: 1;
+  /* the skyline: the whole screen wide, edge to edge; its picture (1800 × 782) as tall as that
+     makes it */
+  --sky-w: 100vw;
+  --sky-pic-h: calc(var(--sky-w) * 782 / 1800);
+  /* how far down the words go (with 联系 beside them) */
+  --words-h: 320px;
+  /* where that and the words don't both fit on the screen: a little of its
+     bottom goes below the section's edge (up to 5%, so the water still shows), and then what
+     still doesn't fit comes off its top (the sky, and the tallest towers' tops), faded out */
+  --sky-cut: clamp(0px, calc(var(--sky-pic-h) + var(--words-h) - 100svh), calc(var(--sky-pic-h) * 0.05));
+  --sky-h: min(var(--sky-pic-h), calc(100svh - var(--words-h) + var(--sky-cut)));
+  /* how thick the mist over it is */
+  --mist-strength: 1;
+  min-height: 100svh;
+  padding: 110px 0 0;
+  /* (the skyline is as wide as the screen, scrollbar included, and on short screens runs a
+     little past the bottom; nothing in here should make the page wider or longer) */
+  overflow: clip;
+}
+:root[data-theme='dark'] .contact { --skyline-opacity: 0.6; --mist-strength: 0.8; }
+
+.contact > .thread { z-index: 1; }
+
+/* the words, and 联系 beside them, at the right of the container */
+.contact__head {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 44px;
+}
+.contact__words { margin-top: 30px; }
+.contact__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(56px, 6.1vw, 88px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+}
+.contact__stop { color: var(--color-seal); }
+/* the email, then GitHub and LinkedIn, in a row under the title */
+.contact__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  margin: 14px 0 0 9px;
+}
+.contact__email {
+  display: inline-block;
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color 0.2s ease;
+}
+.contact__email:hover { color: var(--color-ribbon); }
+.contact__email:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 4px; border-radius: 2px; }
+/* the icons, in the text's colour (so they follow the theme), red on hover as the email is */
+.contact__icon {
+  display: inline-flex;
+  padding: 4px;
+  color: var(--color-text-primary);
+  transition: color 0.2s ease, translate 0.2s ease;
+}
+.contact__icon svg { width: 21px; height: 21px; fill: currentColor; }
+.contact__icon:hover { color: var(--color-ribbon); translate: 0 -2px; }
+.contact__icon:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 2px; border-radius: 4px; }
+
+/* 联系 runs down from the top */
+.contact__mark {
+  margin-right: -5px;
+  color: var(--color-text-primary);
+  user-select: none;
+}
+.contact__mark .t-calligraphy { display: block; font-size: 96px; line-height: 1.02; }
+
+/* the seal, just right of One World Trade Center, its top level with the tower's roof: where the
+   tower is in the skyline's picture (its right side 85.1% across, its roof 25.6% down, the
+   picture drawn from the skyline's bottom), turned 4° about its top-left corner. (When the
+   skyline's top is cut off, kept below where it fades) */
+.contact__seal {
+  position: absolute;
+  z-index: 2;
+  left: calc(50% + var(--sky-w) * (0.851 - 0.5) + 30px);
+  bottom: calc(min(var(--sky-pic-h) * (1 - 0.256) - 8px, var(--sky-h) * 0.85) - var(--sky-cut) - 60px);
+  line-height: 0;
+  rotate: 4deg;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+/* New York in ink wash: dark ink on light paper, pale ink on dark. Its picture is a mask of how
+   much ink there is at each point, so it's dyed in the ink colour */
+.contact__skyline {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-1 * var(--sky-cut));
+  width: var(--sky-w);
+  height: var(--sky-h);
+  translate: -50% 0;
+  background: var(--color-ink);
+  opacity: var(--skyline-opacity);
+  pointer-events: none;
+  -webkit-mask:
+    url('../../assets/skyline.webp') center bottom / 100% var(--sky-pic-h) no-repeat luminance,
+    linear-gradient(to bottom, transparent, #000 15%);
+  -webkit-mask-composite: source-in;
+  mask:
+    url('../../assets/skyline.webp') center bottom / 100% var(--sky-pic-h) no-repeat luminance,
+    linear-gradient(to bottom, transparent, #000 15%) alpha;
+  mask-composite: intersect;
+  transition: opacity 0.4s ease;
+}
+
+/* the mist over it (InkSwirls, in the paper's colour and the ink's): over the skyline, thinning
+   out above it */
+.contact__mist.ink-swirls {
+  inset: auto 0 calc(-1 * var(--sky-cut));
+  height: var(--sky-h);
+  -webkit-mask: linear-gradient(to bottom, transparent, #000 18%);
+  mask: linear-gradient(to bottom, transparent, #000 18%);
+}
+
+/* petals, fallen where the thread ends: placed there by the thread, and they drift down into
+   place once it's drawn that far */
+.contact__petal {
+  position: absolute;
+  z-index: 2;
+  width: 9px;
+  height: 5px;
+  margin: -2.5px 0 0 -4.5px;
+  border-radius: 50%;
+  background: var(--color-ribbon);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+/* (one after another: --i is each one's place) */
+.contact__petal[data-hung] { opacity: 0.75; animation: petal-fall 2.6s ease-out both; animation-delay: calc(var(--i, 0) * 0.24s); }
+@keyframes petal-fall {
+  0% { translate: 6px -46px; rotate: var(--turn, 20deg); opacity: 0; }
+  30% { opacity: 0.75; }
+  60% { translate: -4px -10px; }
+  100% { translate: 0 0; rotate: calc(var(--turn, 20deg) + 40deg); opacity: 0.75; }
+}
+
+/* narrower: the words at the top left, the thread round them on the right; 联系 and the seal (whose
+   tower is off the side by then) are left out */
+@media (max-width: 860px) {
+  .contact__head { justify-content: flex-start; }
+  .contact__mark, .contact__seal { display: none; }
+  .contact__words { margin-top: 0; }
+  /* (wider than the screen on narrow ones, so the buildings keep their size; cropped at the sides) */
+  .contact { --sky-w: 170vw; --words-h: 230px; }
+}
+@media (max-width: 600px) {
+  .contact__links { margin-left: 4px; gap: 12px; }
+  .contact__email { font-size: 17px; }
+}
+
+/* too short a screen for the seal to fit beside the tower */
+@media (max-height: 400px) {
+  .contact__seal { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact__petal[data-hung] { animation: none; }
+  .contact__petal, .contact__skyline, .contact__email, .contact__icon { transition: none; }
+}

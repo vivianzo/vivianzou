@@ -58,11 +58,23 @@ const ORCHID = (
   </g>
 )
 
-const MOTIFS = { blossom: BLOSSOM, bamboo: BAMBOO, orchid: ORCHID }
+/** A lotus, for the Contact seal (the Figma Seal, Motif=Lotus): drawn in a 16px box, fitted to 48. */
+const LOTUS = (
+  <g fill="var(--sand-sand)" transform="translate(9.2 9.2) scale(1.846)">
+    <path d="M8.6575 3.57007C10.0193 5.83726 9.77751 9.29548 8.1134 11.3511C6.75157 9.08388 6.99339 5.62566 8.6575 3.57007Z" />
+    <path d="M7.50833 11.3087C5.36417 10.29 4.44972 7.83691 4.83212 5.47449C6.48566 6.6761 7.43033 8.69692 7.50833 11.3087Z" />
+    <path d="M8.71868 11.3934C10.9837 10.683 12.2307 8.381 12.1808 5.98836C10.3761 6.94814 9.15941 8.81782 8.71868 11.3934Z" />
+    <path d="M7.00224 11.7077C4.6096 11.7576 2.97118 10.3399 2.44367 8.56543C4.38892 8.70145 6.04246 9.90306 7.00224 11.7077Z" />
+    <path d="M9.16418 11.8589C11.5266 12.2413 13.3464 11.0654 14.1157 9.38164C12.1705 9.24561 10.3658 10.2054 9.16418 11.8589Z" />
+    <path d="M2.799 12.8039C5.44103 12.2936 10.6284 12.6563 13.1737 13.5294C10.5437 13.8667 5.35639 13.504 2.799 12.8039Z" />
+  </g>
+)
+
+const MOTIFS = { blossom: BLOSSOM, bamboo: BAMBOO, orchid: ORCHID, lotus: LOTUS }
 
 /**
  * A vermilion seal: carved stone with a grainy, slightly uneven print. The motif is the home
- * seal's blossom, bamboo for Work, or an orchid for About.
+ * seal's blossom, bamboo for Work, an orchid for About, or a lotus for Contact.
  */
 export default function Seal({ size = 48, motif = 'blossom' }: { size?: number; motif?: keyof typeof MOTIFS }) {
   // unique per instance, so two seals on the page don't share (or lose) the filter

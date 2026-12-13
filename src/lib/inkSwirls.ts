@@ -14,9 +14,10 @@
  * A still pointer adds nothing; whatever was moving eases out.
  */
 
-export type InkImage = 'swirl' | 'wisp'
+/** A painting's name, as keyed in the options' `images`. */
+export type InkImage = string
 
-type Swirl = {
+export type Swirl = {
   image: InkImage
   /** x, y, width, height in CSS px, from the canvas's size. */
   rect: (w: number, h: number, aspect: number) => [number, number, number, number]
@@ -27,9 +28,13 @@ type Swirl = {
   blur: number
   /** How much this swirl moves with the water: depth, from far (0.3) to near (1.5). */
   carried: number
+  /** Which of the colours to paint it in (see `inkColors`); the first by default. */
+  tone?: number
 }
 
-/** Back to front. */
+type RGB = [number, number, number]
+
+/** The hero's, back to front. */
 export const SWIRLS: Swirl[] = [
   { image: 'swirl', rect: (w, h, k) => [0.08 * w, -0.06 * h, 0.38 * w, 0.38 * w * k], flow: 0.04, opacity: 0.2, blur: 2, carried: 0.3 },
   { image: 'wisp', rect: (w, h, k) => [0.6 * w, 0.28 * h, 0.36 * w, 0.36 * w * k], flow: 0.04, opacity: 0.18, blur: 1.8, carried: 0.35 },
@@ -156,9 +161,12 @@ type GLState = {
 }
 
 type InkSwirlsOptions = {
+  /** The paintings: dark ink on white paper. */
   images: Record<InkImage, HTMLImageElement>
-  /** RGB, 0–1. */
-  inkColor: [number, number, number]
+  /** Where each is laid, back to front. */
+  swirls: Swirl[]
+  /** The colours to paint in, RGB 0–1: the first is the ink, unless a swirl picks another. */
+  inkColors: RGB[]
   /** Multiplies every swirl's opacity: 1 on paper, lower on dark where the ink is a faint smoke. */
   inkStrength: number
   reducedMotion: boolean
@@ -228,8 +236,8 @@ export class InkSwirls {
   }
 
   /** Recolor the ink (e.g. for a theme change). */
-  setInk(color: [number, number, number], strength: number) {
-    this.opts.inkColor = color
+  setInk(colors: RGB[], strength: number) {
+    this.opts.inkColors = colors
     this.opts.inkStrength = strength
     if (!this.running) this.renderStill()
   }
@@ -331,7 +339,7 @@ export class InkSwirls {
   private build(): GLState {
     const gl = this.gl
     const ink = {} as Record<InkImage, WebGLTexture>
-    for (const k of ['swirl', 'wisp'] as InkImage[]) {
+    for (const k of Object.keys(this.opts.images)) {
       const t = gl.createTexture()!
       gl.bindTexture(gl.TEXTURE_2D, t)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.opts.images[k])
@@ -573,10 +581,9 @@ export class InkSwirls {
     gl.uniform2f(draw.u.res, this.canvas.width, this.canvas.height)
     gl.uniform2f(draw.u.view, W, H)
     gl.uniform1f(draw.u.scale, this.scale)
-    gl.uniform3f(draw.u.inkColor, ...this.opts.inkColor)
     gl.activeTexture(gl.TEXTURE0)
     gl.uniform1i(draw.u.ink, 0)
-    for (const sw of SWIRLS) {
+    for (const sw of this.opts.swirls) {
       const img = this.opts.images[sw.image]
       const r = sw.rect(W, H, img.naturalHeight / img.naturalWidth)
       const pad = TUNE.maxShift * sw.carried + 40
@@ -584,6 +591,7 @@ export class InkSwirls {
       gl.uniform4f(draw.u.rect, ...r)
       gl.uniform4f(draw.u.quad, r[0] - pad, r[1] - pad, r[2] + 2 * pad, r[3] + 2 * pad)
       gl.uniform1f(draw.u.flow, still ? 0 : sw.flow)
+      gl.uniform3f(draw.u.inkColor, ...(this.opts.inkColors[sw.tone ?? 0] ?? this.opts.inkColors[0]))
       gl.uniform1f(draw.u.opacity, sw.opacity * this.opts.inkStrength)
       gl.uniform1f(draw.u.blur, sw.blur)
       gl.uniform1f(draw.u.carried, sw.carried)

@@ -87,6 +87,37 @@ const UNTIE_MS = 3000
  * it: only a loose end of it shows until you scroll on past the bundle, then it draws on down.
  */
 const LOOSE_END = 70
+/**
+ * Where and how it leaves the stage for Contact: near the left, heading down and to the left,
+ * so it runs on at a slant into the left side of Contact's first loop (and left of where the
+ * hanging photos' line ends, so that comes round to it bending one way, not in an S); or, on
+ * narrower screens (where Contact's words sit at the top left), over on the right, heading down
+ * and a little right. `dx`, `dy` is the run before its last point; it carries on that way past the
+ * stage's bottom edge, where it's cut off (see About.css).
+ */
+export function leaving(width: number) {
+  return matchMedia('(max-width: 860px)').matches ? { x: width * 0.84, dx: -12, dy: 50 } : { x: width * 0.09, dx: 18, dy: 50 }
+}
+/**
+ * From `a` round to `b` in one arc: setting off straight down from `a` and arriving heading as
+ * `out` says (see leaving()). Points along a cubic curve, its first control point below `a`, its
+ * second back along that heading from `b`.
+ */
+function sweepTo(a: { x: number; y: number }, b: { x: number; y: number }, out: { dx: number; dy: number }): Pt[] {
+  const reach = Math.hypot(b.x - a.x, b.y - a.y) * 0.4
+  const n = Math.hypot(out.dx, out.dy)
+  const c1 = { x: a.x, y: a.y + Math.min(reach, (b.y - a.y) * 0.6) }
+  const c2 = { x: b.x + (out.dx / n) * reach, y: b.y - (out.dy / n) * reach }
+  return [0.2, 0.4, 0.6, 0.8, 0.92, 1].map((t) => {
+    const u = 1 - t
+    return {
+      x: u ** 3 * a.x + 3 * u * u * t * c1.x + 3 * u * t * t * c2.x + t ** 3 * b.x,
+      y: u ** 3 * a.y + 3 * u * u * t * c1.y + 3 * u * t * t * c2.y + t ** 3 * b.y,
+      w: t < 1 ? 0.75 - t * 0.05 : 0.65,
+    }
+  })
+}
+
 /** Its <svg>s reach this far up over the stage's top edge, so where it comes in isn't cut off. */
 const OVERHANG = 80
 
@@ -200,8 +231,9 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
     return drop(paths)
   }
   const button = document.querySelector<HTMLElement>('#about .about__untie')
-  // it leaves under the middle of the photos, for Contact
-  const outX = W * 0.42
+  // it leaves under the photos, for Contact
+  const out = leaving(W)
+  const outX = out.x
   // it comes in partway across and sweeps down and left into the margin, clear of the heading
   // (the margin as Work's: a little left of the container). It crosses the top edge on the line
   // from where Work left it to its first bend, so the page's thread and this meet without a kink
@@ -263,8 +295,9 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const away = end.x < outX ? -1 : 1
   hang.push({ x: end.x + away * 30, y: end.y + 40, w: 0.6 })
   hang.push({ x: end.x + away * 20, y: area.b - 10, w: 0.6 })
-  hang.push({ x: outX, y: Math.max(area.b + 50, H - 60), w: 0.8 })
-  hang.push({ x: outX, y: H, w: 0.8 })
+  // and round to where it leaves in one arc (narrowing to Contact's width where they meet)
+  hang.push(...sweepTo(hang[hang.length - 1], { x: outX, y: H }, out))
+  hang.push({ x: outX - out.dx, y: H + out.dy, w: 0.65 })
   // the cuts: approach | first row | the turns (and any rows between) | last row | tail
   hangCuts.push(hang.length - 1)
   // and it keeps clear of 关于 and its seal, where they come down beside the photos
@@ -310,8 +343,9 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
     { x: k.x + 26 * s, y: k.y + 56 * s, w: 0.7 },
     { x: k.x + 16 * s, y: k.y + 118 * s, w: 0.7 },
     { x: k.x + 40 * s, y: k.y + 176 * s, w: 0.75 },
-    { x: outX, y: H - 60, w: 0.8 },
-    { x: outX, y: H, w: 0.8 },
+    // then over to where it leaves in one wide sweep, not a corner, arriving as it leaves
+    ...sweepTo({ x: k.x + 40 * s, y: k.y + 176 * s }, { x: outX, y: H }, out),
+    { x: outX - out.dx, y: H + out.dy, w: 0.65 },
   ]
   const o = words ? 1 : 0
   const e = entry.length - 2
@@ -469,7 +503,8 @@ function drawThread(p: number) {
   const behind = smooth(0.35, 0.65, m)
   for (const [name, i] of PASSES) {
     // (its end draws on down to Contact as you scroll on past the bundle)
-    const d = name === 'tail' ? piece(i, s(4) + LOOSE_END + Math.max(0, s(5) - s(4) - LOOSE_END) * left) : piece(i)
+    // (and once it's all drawn, it runs on at full width into the page's thread)
+    const d = name === 'tail' && left < 1 ? piece(i, s(4) + LOOSE_END + Math.max(0, s(5) - s(4) - LOOSE_END) * left) : piece(i)
     set(name, d, 1 - behind)
     set(name + '-behind', d, behind)
   }

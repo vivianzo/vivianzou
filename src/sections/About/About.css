@@ -15,6 +15,7 @@
 .about__stage {
   position: relative;
   min-height: 100svh;
+  /* (room underneath for the thread to curve round and leave for Contact) */
   padding: 150px 0 90px;
   /* the orchids reach a little past the sides, so clip those; but not the top, where the thread
      comes in and its end runs a little over the edge to meet the page's thread end to end */
@@ -34,6 +35,9 @@
   pointer-events: none;
   opacity: var(--ribbon-opacity);
   mix-blend-mode: var(--ribbon-blend);
+  /* (cut off at the stage's bottom edge, which its end runs past: Contact's thread carries on
+     from that same edge, so the two meet on one line, with no seam) */
+  clip-path: inset(0);
   -webkit-mask: url('../../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
   mask: url('../../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
 }
