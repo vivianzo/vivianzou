@@ -236,12 +236,8 @@ export const SECTIONS: Section[] = [
       // the board's frame (1440 × 900) to the section, scaled evenly so the loops keep their shape
       // (and by its height too, so on a wide, short screen the end stays inside it)
       const s = narrow ? (b.width * 0.88) / 591 : Math.min(b.width / 1440, b.height / 900)
-      // (and lower than on the board, the loops reaching down over the city's towers)
-      const drop = b.height * (narrow ? 0.06 : 0.1)
       const at = (x: number, y: number) =>
-        narrow
-          ? { x: b.left + b.width * 0.06 + (x - 119) * s, y: b.top + 300 + drop + (y - 132) * s }
-          : { x: b.left + x * s, y: b.top + drop + y * s }
+        narrow ? { x: b.left + b.width * 0.06 + (x - 119) * s, y: b.top + 300 + (y - 132) * s } : { x: b.left + x * s, y: b.top + y * s }
       // (x, y on the board, and the ribbon's width there: 20px at its widest, narrower where it twists)
       const points: Pt[] = CONTACT_LINE.slice(narrow ? 0 : 6).map(([x, y, w]) => ({ ...at(x, y), w: Math.max(0.15, w / 26) }))
       // (first, on as About's stretch leaves its bottom edge: see leaving() in bundle.ts)
