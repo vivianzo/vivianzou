@@ -145,9 +145,8 @@
   pointer-events: none;
   transition: opacity 0.5s ease;
 }
-.contact__petal[data-hung] { opacity: 0.75; animation: petal-fall 2.6s ease-out both; }
 /* (one after another: --i is each one's place) */
-.contact__petal[data-hung] { animation-delay: calc(var(--i, 0) * 0.24s); }
+.contact__petal[data-hung] { opacity: 0.75; animation: petal-fall 2.6s ease-out both; animation-delay: calc(var(--i, 0) * 0.24s); }
 @keyframes petal-fall {
   0% { translate: 6px -46px; rotate: var(--turn, 20deg); opacity: 0; }
   30% { opacity: 0.75; }
@@ -169,12 +168,12 @@
   .contact__email { font-size: 17px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .contact__petal[data-hung] { animation: none; }
-  .contact__petal, .contact__skyline, .contact__email, .contact__icon { transition: none; }
-}
-
 /* too short a screen for the seal to fit beside the tower */
 @media (max-height: 400px) {
   .contact__seal { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact__petal[data-hung] { animation: none; }
+  .contact__petal, .contact__skyline, .contact__email, .contact__icon { transition: none; }
 }
