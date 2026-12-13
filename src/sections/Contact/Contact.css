@@ -2,18 +2,23 @@
 .contact {
   /* how strongly the skyline shows: on dark it's pale ink, held back */
   --skyline-opacity: 1;
-  /* the skyline's width: the whole screen, edge to edge. Its height follows its picture's (1800 ×
-     782), but no taller than leaves the words clear on a short screen: then the picture's top (the
-     sky, and the tallest towers' tops) is cut off, and faded out so there's no hard edge */
+  /* the skyline: the whole screen wide, edge to edge; its picture (1800 × 782) as tall as that
+     makes it */
   --sky-w: 100vw;
   --sky-pic-h: calc(var(--sky-w) * 782 / 1800);
-  --sky-h: min(var(--sky-pic-h), calc(100svh - 320px));
+  /* how far down the words go (with 联系 beside them) */
+  --words-h: 320px;
+  /* where that and the words don't both fit on the screen: a little of its
+     bottom goes below the section's edge (up to 5%, so the water still shows), and then what
+     still doesn't fit comes off its top (the sky, and the tallest towers' tops), faded out */
+  --sky-cut: clamp(0px, calc(var(--sky-pic-h) + var(--words-h) - 100svh), calc(var(--sky-pic-h) * 0.05));
+  --sky-h: min(var(--sky-pic-h), calc(100svh - var(--words-h) + var(--sky-cut)));
   /* how thick the mist over it is */
   --mist-strength: 1;
   min-height: 100svh;
   padding: 110px 0 0;
-  /* (the skyline is as wide as the screen, scrollbar included, and runs a little past the bottom;
-     nothing in here should make the page wider or longer) */
+  /* (the skyline is as wide as the screen, scrollbar included, and on short screens runs a
+     little past the bottom; nothing in here should make the page wider or longer) */
   overflow: clip;
 }
 :root[data-theme='dark'] .contact { --skyline-opacity: 0.6; --mist-strength: 0.8; }
@@ -81,13 +86,13 @@
 
 /* the seal, just right of One World Trade Center, its top level with the tower's roof: where the
    tower is in the skyline's picture (its right side 85.1% across, its roof 25.6% down, the
-   picture drawn the skyline's width, from the bottom), turned 4° about its top-left corner. (When
-   the picture's top is cut off, no higher than where it's faded in) */
+   picture drawn from the skyline's bottom), turned 4° about its top-left corner. (When the
+   skyline's top is cut off, kept below where it fades) */
 .contact__seal {
   position: absolute;
   z-index: 2;
   left: calc(50% + var(--sky-w) * (0.851 - 0.5) + 30px);
-  bottom: calc(min(var(--sky-pic-h) * (1 - 0.256) - 8px, var(--sky-h) * 0.8) - 14px - 60px);
+  bottom: calc(min(var(--sky-pic-h) * (1 - 0.256) - 8px, var(--sky-h) * 0.85) - var(--sky-cut) - 60px);
   line-height: 0;
   rotate: 4deg;
   transform-origin: 0 0;
@@ -99,7 +104,7 @@
 .contact__skyline {
   position: absolute;
   left: 50%;
-  bottom: -14px;
+  bottom: calc(-1 * var(--sky-cut));
   width: var(--sky-w);
   height: var(--sky-h);
   translate: -50% 0;
@@ -107,11 +112,11 @@
   opacity: var(--skyline-opacity);
   pointer-events: none;
   -webkit-mask:
-    url('../../assets/skyline.webp') center bottom / 100% auto no-repeat luminance,
+    url('../../assets/skyline.webp') center bottom / 100% var(--sky-pic-h) no-repeat luminance,
     linear-gradient(to bottom, transparent, #000 15%);
   -webkit-mask-composite: source-in;
   mask:
-    url('../../assets/skyline.webp') center bottom / 100% auto no-repeat luminance,
+    url('../../assets/skyline.webp') center bottom / 100% var(--sky-pic-h) no-repeat luminance,
     linear-gradient(to bottom, transparent, #000 15%) alpha;
   mask-composite: intersect;
   transition: opacity 0.4s ease;
@@ -120,7 +125,7 @@
 /* the mist over it (InkSwirls, in the paper's colour and the ink's): over the skyline, thinning
    out above it */
 .contact__mist.ink-swirls {
-  inset: auto 0 -14px;
+  inset: auto 0 calc(-1 * var(--sky-cut));
   height: var(--sky-h);
   -webkit-mask: linear-gradient(to bottom, transparent, #000 18%);
   mask: linear-gradient(to bottom, transparent, #000 18%);
@@ -157,7 +162,7 @@
   .contact__mark, .contact__seal { display: none; }
   .contact__words { margin-top: 0; }
   /* (wider than the screen on narrow ones, so the buildings keep their size; cropped at the sides) */
-  .contact { --sky-w: 170vw; }
+  .contact { --sky-w: 170vw; --words-h: 230px; }
 }
 @media (max-width: 600px) {
   .contact__links { margin-left: 4px; gap: 12px; }
@@ -167,4 +172,9 @@
 @media (prefers-reduced-motion: reduce) {
   .contact__petal[data-hung] { animation: none; }
   .contact__petal, .contact__skyline, .contact__email, .contact__icon { transition: none; }
+}
+
+/* too short a screen for the seal to fit beside the tower */
+@media (max-height: 400px) {
+  .contact__seal { display: none; }
 }
