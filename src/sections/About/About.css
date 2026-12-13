@@ -8,6 +8,7 @@
   --ph: clamp(84px, min((100svh - 540px) / 2, (min(100vw, 1128px) - 420px) / 4.7), 200px);
   /* how far 关于 sits out in the right margin, as far as that allows (as for 作品 in Work) */
   --mark-out: calc(5px + clamp(0px, (100vw - 1128px) / 2 - 57px, 94px));
+  /* (the stage below has the height and padding, not the section) */
   min-height: 0;
   padding: 0;
 }
@@ -15,8 +16,8 @@
   position: relative;
   min-height: 100svh;
   padding: 150px 0 90px;
-  /* the orchids reach a little past the sides; the thread's end runs a little over the top, so
-     it meets the page's thread end to end */
+  /* the orchids reach a little past the sides, so clip those; but not the top, where the thread
+     comes in and its end runs a little over the edge to meet the page's thread end to end */
   overflow-x: clip;
   overflow-y: visible;
 }
@@ -82,7 +83,8 @@
   margin: 56px auto 0;
   list-style: none;
 }
-/* (focused, from the untie button, so it's announced: no ring, it's not something to press) */
+/* (it's given focus when the bundle is untied, so it's announced; no ring, as it's not
+   something to press) */
 .about__line:focus { outline: none; }
 .about__peg { position: relative; }
 .about__photo {
@@ -176,7 +178,7 @@
 .about__untie:is(:hover, :focus-visible)::before { opacity: 1; }
 .about__untie:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 10px; }
 .about__stage:has(.about__untie:not([hidden])) .about__photo { animation: untie-call 2.6s ease-in-out infinite; }
-/* (and rests while it's off screen) */
+/* (and rests while it's off screen: About.tsx marks the stage is-near while it's on or near it) */
 .about__stage:not(.is-near) .about__photo { animation-play-state: paused; }
 .about__stage:has(.about__untie:not([hidden]):is(:hover, :focus-visible)) .about__photo { translate: 0 -6px; }
 @keyframes untie-call {
@@ -186,7 +188,8 @@
   24% { scale: 1.03; box-shadow: var(--photo-shadow), 0 0 22px 5px var(--photo-glow); }
 }
 
-/* without the motion, nothing breathes, and the photos hang at once when it's untied */
+/* without the motion, the bundle glows steadily rather than beating, the photos don't lift or
+   swing, and they hang at once when it's untied (bundle.ts skips the animation) */
 @media (prefers-reduced-motion: reduce) {
   .about__stage:has(.about__untie:not([hidden])) .about__photo { animation: none; box-shadow: var(--photo-shadow), 0 0 18px 3px var(--photo-glow-dim); }
   .about__orchid, .about__photo { transition: none; }

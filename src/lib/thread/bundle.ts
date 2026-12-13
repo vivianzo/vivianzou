@@ -66,12 +66,12 @@ export const BEHIND = ['approach', 'round', ...PASSES.map(([n]) => `${n}-behind`
 export const IN_FRONT = [...PASSES.map(([n]) => n), ...BOW.map((b) => `bow-${b.name}`)]
 
 /**
- * The pace: the bow is pulled, then the thread unravels into the line while the photos ride out
- * on it, the two together. It unravels from the bow: the thread lets go there first, and that
- * runs out along it both ways, each point taking UNRAVEL to get from where it was tied to where
- * it hangs.
+ * The pace, all in the untie's progress (0 to 1): the bow is pulled, then the thread unravels
+ * into the line while the photos ride out on it, the two together. It unravels from the bow: the
+ * thread lets go there first, and that runs out along it both ways, each point taking UNRAVEL to
+ * get from where it was tied to where it hangs.
  */
-/** (all in the untie's progress, 0 to 1) By when the bow is pulled out. */
+/** By when the bow is pulled out. */
 const BOW_PULLED = 0.12
 /** When the thread first lets go (at the bow; the furthest of it lets go last, to be done at 1). */
 const UNWIND_FROM = 0.06
@@ -288,7 +288,8 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   // the bow is drawn for a 16px ribbon: scale it to this one
   const s = ((ribbonWidth() * 0.7) / 16) * BOW_SIZE
   const tied: Pt[] = [
-    // down to the bundle's left side, where it goes in under the photos
+    // in, down the margin, and over to the bundle's left side (this stretch is drawn behind the
+    // photos)
     ...entry.map((q) => ({ ...q })),
     // (under the words, not across them)
     ...(words ? [{ x: margin + 6, y: Math.max(words.bottom - sr.top + 30, 240), w: 0.8 }] : []),
@@ -326,7 +327,7 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const rail = sampleCurve(hang)
 
   // each photo's place in the stack (a slightly different offset and tilt for each, so it looks
-  // gathered by hand), and when it rides out: the furthest along the line first, so none passes another
+  // gathered by hand)
   const JX = [-14, 10, -6, 16, -18, 8, 4, -10, 12, -2]
   const JY = [6, -8, 10, -4, 2, -10, 8, -2, -6, 4]
   const R0 = [-8, 5, -3, 7, -6, 3, -2, 6, -4, 2]
@@ -353,7 +354,8 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
       go: RIDE_FROM,
     }
   })
-  // (one after another, so the last is clipped on just as the untie ends)
+  // and when it rides out: the furthest along the line first, so none passes another, one after
+  // another, so the last is clipped on just as the untie ends
   const gap = (1 - RIDE_FOR - RIDE_FROM) / Math.max(1, photos.length - 1)
   ;[...photos].sort((a, b) => Math.abs(b.s - pick) - Math.abs(a.s - pick)).forEach((ph, i) => (ph.go = RIDE_FROM + i * gap))
 
@@ -459,14 +461,14 @@ function drawThread(p: number) {
   const c = line.c
   const s = (i: number) => c.s[g!.cuts[i]]
   const piece = (i: number, head = c.length + 1000) => ribbonPath(c, s(i), Math.min(head, s(i + 1)), head, W, 0, -OVERHANG, g!.h + OVERHANG)
-  // the approach draws itself in as the page's thread arrives; until then the bundle sits tied
+  // the approach draws itself in as you scroll down to the bundle
   set('approach', piece(0, arrived >= 1 ? undefined : s(1) * arrived))
   set('round', piece(2))
   // tied, the passes over the bundle are in front of the photos; as it unwinds they go behind,
-  // and the photos hang in front of the line, pinned to it
+  // and the photos hang in front of the line, clipped to it
   const behind = smooth(0.35, 0.65, m)
   for (const [name, i] of PASSES) {
-    // (the end draws on down last)
+    // (its end draws on down to Contact as you scroll on past the bundle)
     const d = name === 'tail' ? piece(i, s(4) + LOOSE_END + Math.max(0, s(5) - s(4) - LOOSE_END) * left) : piece(i)
     set(name, d, 1 - behind)
     set(name + '-behind', d, behind)
@@ -478,7 +480,7 @@ function drawThread(p: number) {
   }
 }
 
-/** The photos: in the stack, then picked up onto the line, carried along it, and pinned. */
+/** The photos: in the stack, then picked up onto the line, carried along it, and clipped on. */
 function placePhotos(p: number) {
   if (!g) return
   for (const ph of g.photos) {

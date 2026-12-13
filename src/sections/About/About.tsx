@@ -8,9 +8,9 @@ import './About.css'
 
 /**
  * About: a few words, 关于 brushed down the right, and the photos. They come tied in a bundle,
- * which breathes a little, asking to be opened: click it and the bow is pulled, the thread unwinds
- * into a line, and the photos ride out along it to hang, each clipped on with a little knot (the
- * thread does this: lib/thread/bundle.ts).
+ * which glows and beats softly, asking to be opened: click it and the bow is pulled, the thread
+ * unwinds into a two-row line, and the photos ride out along it to hang, each clipped on with a
+ * little knot (the thread does this: lib/thread/bundle.ts).
  */
 export default function About() {
   const stage = useRef<HTMLDivElement>(null)
@@ -19,7 +19,7 @@ export default function About() {
   useEffect(() => {
     // the thread measures the stage as it lays out: have it do so now the stage is here
     relayoutThread()
-    // the bundle beats only while it's near the screen
+    // the bundle beats only while it's on or near the screen
     const s = stage.current
     const io = s && new IntersectionObserver(([e]) => s.classList.toggle('is-near', e.isIntersecting), { rootMargin: '200px 0px' })
     if (s) io?.observe(s)
@@ -36,7 +36,8 @@ export default function About() {
       el.animate([{ scale: cs.scale, boxShadow: cs.boxShadow }, {}], { duration: 300, easing: 'ease-out' })
     }
     untieBundle()
-    // the button's gone: keep the place on the photos, and say what's there
+    // the button is hidden now, which would drop focus to the page: move it to the photo list,
+    // so keyboard users keep their place and screen readers announce the photos
     line.current?.focus({ preventScroll: true })
   }
 
