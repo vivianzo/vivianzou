@@ -1,3 +1,4 @@
+import { arriveBundle, leaveBundle, measureBundle } from './bundle'
 import { MOUNTAIN_ART, HERO, SKY_DROP } from './heroTrace'
 import type { Pt } from './ribbon'
 
@@ -9,16 +10,19 @@ import type { Pt } from './ribbon'
 type Rect = { left: number; top: number; width: number; height: number }
 
 /** Named points along the thread, for layers to start or stop at. */
-export type Mark = 'start' | 'heroFront' | 'heroEnd' | 'end'
+export type Mark = 'start' | 'heroFront' | 'heroEnd' | 'aboutIn' | 'aboutOut' | 'end'
 
 type Section = {
   id: string
   /** Control points in page coordinates, given the section's box and the thread so far. */
-  build: (box: Rect, prev: Pt[]) => { points: Pt[]; marks?: Partial<Record<Mark, number>>; hangs?: Hang[] }
+  build: (box: Rect, prev: Pt[]) => { points: Pt[]; marks?: Partial<Record<Mark, number>>; hangs?: Hang[]; spans?: Span[] }
 }
 
 /** Something hung on the thread at one of its points: marked data-hung once the thread is drawn past it. */
 export type Hang = { el: Element; at: number }
+
+/** A stretch between two of the points, and something told how far along it the thread is drawn (0 to 1). */
+export type Span = { from: number; to: number; set: (p: number) => void }
 
 /** A project row, as the Work route needs it (page coordinates). */
 type Row = {
@@ -176,20 +180,44 @@ export const SECTIONS: Section[] = [
       if (last && kind === 0) points.push({ x: leftM, y: last.bottom - 60, w: 0.9 })
       if (last && kind === 1) points.push({ x: last.thumb.left + (last.thumb.right - last.thumb.left) * 0.7, y: last.bottom + 40, w: 0.8 })
       if (last && kind === 2) points.push({ x: rightM, y: last.bottom, w: 0.9 })
-      points.push({ x: b.left + b.width * (kind === 2 ? 0.6 : 0.3), y: b.top + b.height - 40, w: 0.8 })
+      // and back left, partway: About takes it from there, sweeping down into the margin
+      points.push({ x: leftM + Math.min(300, (b.left + b.width - leftM) * 0.22), y: b.top + b.height - 40, w: 0.8 })
       return { points, hangs }
     },
   },
-  // About and Contact: a simple path for now; each section's own ticket shapes it
   {
     id: 'about',
-    build: (b) => ({
-      points: [
-        { x: b.left + b.width * 0.22, y: b.top + b.height * 0.35, w: 0.95 },
-        { x: b.left + b.width * 0.7, y: b.top + b.height * 0.72, w: 0.6 },
-        { x: b.left + b.width * 0.42, y: b.top + b.height * 0.98, w: 0.9 },
-      ],
-    }),
+    // About draws its own stretch of the thread, on its stage (bundle.ts). Here, the page's thread
+    // goes to the stage's top edge, then on unseen (between the aboutIn and aboutOut marks, which
+    // the page's layers skip) down to the bundle and on to the stage's bottom edge. Its head's way
+    // down that unseen stretch says how far the thread has come in to the bundle, and on past it,
+    // so those ease, go back if you scroll up, and are done at once under reduced motion, like
+    // the rest of the thread
+    build: (b, prev) => {
+      const from = prev[prev.length - 1]
+      const stage = measureBundle(from ? { x: from.x - b.left, y: from.y - b.top } : { x: b.width * 0.3, y: 0 })
+      if (!stage) return { points: [] }
+      const x0 = b.left + stage.inX
+      const x1 = b.left + stage.outX
+      // (bent as About's own stretch bends, so the two meet without a kink)
+      const bend = { x: b.left + stage.bend.x, y: b.top + stage.bend.y, w: 0.8 }
+      const bottom = b.top + b.height
+      const bundle = Math.min(bottom - 2, Math.max(bend.y + 1, b.top + stage.bundleY))
+      return {
+        points: [
+          { x: x0, y: b.top, w: 0.8 },
+          bend,
+          { x: bend.x, y: bundle, w: 0.8 },
+          { x: x1, y: bottom, w: 0.8 },
+          { x: x1, y: bottom + 70, w: 0.8 },
+        ],
+        marks: { aboutIn: 0, aboutOut: 3 },
+        spans: [
+          { from: 0, to: 2, set: arriveBundle },
+          { from: 2, to: 3, set: leaveBundle },
+        ],
+      }
+    },
   },
   {
     id: 'contact',

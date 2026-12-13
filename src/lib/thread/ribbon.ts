@@ -59,6 +59,16 @@ export function sampleCurve(points: Pt[]): Samples {
   return pack(xs, ys, ws, at)
 }
 
+/** The points as they are, joined by straight lines: for a line already dense enough to look smooth. */
+export function polyline(xs: ArrayLike<number>, ys: ArrayLike<number>, ws: ArrayLike<number>): Samples {
+  return pack(Array.from(xs), Array.from(ys), Array.from(ws), Array.from(xs, (_, i) => i))
+}
+
+/** The ribbon's full width, px: 26 at 1440 wide, a little narrower or wider with the screen. */
+export function ribbonWidth(): number {
+  return 26 * Math.min(1.15, Math.max(0.65, innerWidth / 1440))
+}
+
 function mirror(a: Pt, b: Pt): Pt {
   return { x: 2 * b.x - a.x, y: 2 * b.y - a.y }
 }

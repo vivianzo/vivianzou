@@ -19,9 +19,11 @@ export default function App() {
       <Header />
       <main>
         <Hero />
-        {/* past the hero, one layer of the thread runs on behind everything below */}
+        {/* past the hero the thread runs on behind everything below, but for About's stretch,
+            which About draws itself */}
         <div className="after-hero">
-          <Thread from="heroFront" to="end" />
+          <Thread from="heroFront" to="aboutIn" />
+          <Thread from="aboutOut" to="end" />
           <Work />
           <About />
           <Contact />

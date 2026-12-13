@@ -1,0 +1,197 @@
+/* About (Final board, About): the words top left, 关于 down the right, the photos on their line */
+.about {
+  /* the photos' shadow, and the glow round them while they're tied (the untie button's too) */
+  --photo-shadow: 0 6px 14px rgb(59 48 41 / 0.14);
+  --photo-glow: color-mix(in srgb, var(--color-ribbon) 38%, transparent);
+  --photo-glow-dim: color-mix(in srgb, var(--color-ribbon) 14%, transparent);
+  /* a print's height (portrait), whatever fits two rows of five on the stage, side to side and top to bottom */
+  --ph: clamp(84px, min((100svh - 540px) / 2, (min(100vw, 1128px) - 420px) / 4.7), 200px);
+  /* how far 关于 sits out in the right margin, as far as that allows (as for 作品 in Work) */
+  --mark-out: calc(5px + clamp(0px, (100vw - 1128px) / 2 - 57px, 94px));
+  /* (the stage below has the height and padding, not the section) */
+  min-height: 0;
+  padding: 0;
+}
+.about__stage {
+  position: relative;
+  min-height: 100svh;
+  padding: 150px 0 90px;
+  /* the orchids reach a little past the sides, so clip those; but not the top, where the thread
+     comes in and its end runs a little over the edge to meet the page's thread end to end */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+
+/* the thread's pieces: behind the words and photos, and in front of them. Each piece is
+   multiplied over the others, so where the thread crosses itself it shows darker. (bundle.ts
+   stretches it up over the stage's top edge, so where it comes in isn't cut off, and lines its
+   dye up with the page's thread's, as Thread.css does.) */
+.about__thread {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+  pointer-events: none;
+  opacity: var(--ribbon-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  -webkit-mask: url('../../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
+  mask: url('../../assets/dye.png') calc(-1 * var(--ox, 0px)) calc(-1 * var(--oy, 0px)) / 420px 420px repeat;
+}
+.about__thread path { fill: var(--color-ribbon); mix-blend-mode: multiply; }
+.about__thread--behind { z-index: 1; }
+.about__thread--front { z-index: 3; }
+
+/* ink orchids in the bottom corners */
+.about__orchid {
+  position: absolute;
+  bottom: 0;
+  width: 360px;
+  height: 540px;
+  background: var(--color-ink);
+  opacity: var(--bamboo-opacity);
+  mix-blend-mode: var(--ribbon-blend);
+  pointer-events: none;
+  -webkit-mask: url('../../assets/orchid.webp') 0 100% / contain no-repeat;
+  mask: url('../../assets/orchid.webp') 0 100% / contain no-repeat;
+  transition: opacity 0.4s ease;
+}
+.about__orchid--left { left: -40px; }
+.about__orchid--right { right: -40px; width: 270px; height: 405px; transform: scaleX(-1); opacity: calc(var(--bamboo-opacity) * 0.8); }
+
+.about__head { position: relative; }
+.about__intro { max-width: 440px; margin-top: 15px; }
+.about__mark {
+  position: absolute;
+  top: 0;
+  right: calc(-1 * var(--mark-out));
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  color: var(--color-text-primary);
+  user-select: none;
+}
+
+/* the line: rows of photos, their tops level where the thread runs */
+.about__line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 54px 30px;
+  margin: 56px auto 0;
+  list-style: none;
+}
+/* (it's given focus when the bundle is untied, so it's announced; no ring, as it's not
+   something to press) */
+.about__line:focus { outline: none; }
+.about__peg { position: relative; }
+.about__photo {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 8px 8px 0;
+  background: #fcf9f4;
+  box-shadow: var(--photo-shadow);
+  /* it hangs from its clip, so it swings from there */
+  transform-origin: 50% 0;
+  transition: translate 0.4s ease;
+}
+.about__print { width: calc(var(--ph) * 0.8); height: var(--ph); background: #d6c7b8; overflow: hidden; }
+.about__photo--landscape .about__print { width: calc(var(--ph) * 1.12); height: calc(var(--ph) * 0.84); background: #cfbfb0; }
+.about__peg:nth-child(3n) .about__print { background: #ddd0c3; }
+.about__print img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.about__photo figcaption { padding: 7px 2px 9px; font-size: 12px; line-height: 1.25; color: var(--sand-taupe); }
+/* a little knot clips each photo to the line */
+.about__pin { position: absolute; z-index: 4; top: -13px; left: 50%; width: 30px; height: 30px; margin-left: -15px; }
+
+/* clipped on, a photo swings a little and settles, as the knots in Work do; a hover sets it
+   swaying again (and the sway plays out, even if the pointer leaves) */
+.about__photo[data-hung] { animation: photo-settle 2.4s ease-out both; }
+/* (the settle stays first in the list, as it was, so it isn't started over when the sway ends) */
+.about__photo[data-hung].is-swaying { animation: photo-settle 2.4s ease-out both, photo-sway 2s ease-in-out both; }
+@keyframes photo-settle {
+  0% { rotate: 0deg; }
+  18% { rotate: -4.5deg; }
+  40% { rotate: 3deg; }
+  62% { rotate: -1.5deg; }
+  82% { rotate: 0.6deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes photo-sway {
+  0% { rotate: 0deg; }
+  22% { rotate: 2.6deg; }
+  48% { rotate: -1.8deg; }
+  72% { rotate: 0.8deg; }
+  100% { rotate: 0deg; }
+}
+
+:root[data-theme='dark'] .about { --photo-shadow: 0 8px 18px rgb(0 0 0 / 0.45); }
+:root[data-theme='dark'] .about__photo { background: #2b2724; }
+:root[data-theme='dark'] .about__print { background: #403933; }
+:root[data-theme='dark'] .about__peg:nth-child(3n) .about__print { background: #3a3430; }
+:root[data-theme='dark'] .about__photo figcaption { color: var(--night-taupe); }
+
+/* 关于 runs down beside the first row: keep the photos clear of whatever of it reaches in */
+@media (min-width: 861px) {
+  .about__line { padding-right: max(24px, calc(124px - var(--mark-out) + 24px)); }
+}
+@media (max-width: 860px) {
+  .about { --ph: clamp(84px, (100vw - 150px) / 3.6, 150px); }
+  .about__head { display: flex; flex-direction: column; }
+  .about__mark { right: 24px; }
+  .about__mark .t-calligraphy { font-size: 80px; }
+  .about__intro { max-width: calc(100% - 110px); }
+}
+@media (max-width: 600px) {
+  .about { --ph: clamp(78px, (100vw - 110px) / 3.1, 130px); }
+  .about__stage { padding-top: 120px; }
+  .about__mark { display: none; }
+  .about__intro { max-width: none; }
+  .about__line { gap: 44px 16px; }
+  .about__orchid--left { width: 240px; height: 360px; }
+  .about__orchid--right { display: none; }
+}
+
+/* the bundle, tied, glows softly and every so often gives a little double beat, like a heart,
+   asking to be opened; under the pointer it lifts a little and glows brighter (eased in and out
+   over the beat, which carries on, so nothing jumps) */
+.about__untie {
+  position: absolute;
+  z-index: 5;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+}
+.about__untie::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 6px;
+  box-shadow: 0 0 34px 10px var(--photo-glow);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.about__untie:is(:hover, :focus-visible)::before { opacity: 1; }
+.about__untie:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 10px; }
+.about__stage:has(.about__untie:not([hidden])) .about__photo { animation: untie-call 2.6s ease-in-out infinite; }
+/* (and rests while it's off screen: About.tsx marks the stage is-near while it's on or near it) */
+.about__stage:not(.is-near) .about__photo { animation-play-state: paused; }
+.about__stage:has(.about__untie:not([hidden]):is(:hover, :focus-visible)) .about__photo { translate: 0 -6px; }
+@keyframes untie-call {
+  0%, 40%, 100% { scale: 1; box-shadow: var(--photo-shadow), 0 0 12px 1px var(--photo-glow-dim); }
+  8% { scale: 1.04; box-shadow: var(--photo-shadow), 0 0 22px 5px var(--photo-glow); }
+  16% { scale: 1.005; }
+  24% { scale: 1.03; box-shadow: var(--photo-shadow), 0 0 22px 5px var(--photo-glow); }
+}
+
+/* without the motion, the bundle glows steadily rather than beating, the photos don't lift or
+   swing, and they hang at once when it's untied (bundle.ts skips the animation) */
+@media (prefers-reduced-motion: reduce) {
+  .about__stage:has(.about__untie:not([hidden])) .about__photo { animation: none; box-shadow: var(--photo-shadow), 0 0 18px 3px var(--photo-glow-dim); }
+  .about__orchid, .about__photo { transition: none; }
+  .about__photo[data-hung], .about__photo[data-hung].is-swaying { animation: none; }
+}

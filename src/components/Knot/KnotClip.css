@@ -1,0 +1,7 @@
+/* dyed the thread's colour, and multiplied over the paper like it */
+.knot-clip {
+  display: block;
+  overflow: visible;
+  color: var(--color-ribbon);
+  mix-blend-mode: var(--ribbon-blend);
+}
