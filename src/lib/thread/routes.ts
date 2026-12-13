@@ -1,4 +1,4 @@
-import { arriveBundle, leaveBundle, measureBundle } from './bundle'
+import { arriveBundle, leaveBundle, leaving, measureBundle } from './bundle'
 import { MOUNTAIN_ART, HERO, SKY_DROP } from './heroTrace'
 import type { Pt } from './ribbon'
 
@@ -199,6 +199,7 @@ export const SECTIONS: Section[] = [
       if (!stage) return { points: [] }
       const x0 = b.left + stage.inX
       const x1 = b.left + stage.outX
+      const out = leaving(b.width)
       // (bent as About's own stretch bends, so the two meet without a kink)
       const bend = { x: b.left + stage.bend.x, y: b.top + stage.bend.y, w: 0.8 }
       const bottom = b.top + b.height
@@ -208,35 +209,70 @@ export const SECTIONS: Section[] = [
           { x: x0, y: b.top, w: 0.8 },
           bend,
           { x: bend.x, y: bundle, w: 0.8 },
-          { x: x1, y: bottom, w: 0.8 },
-          { x: x1, y: bottom + 70, w: 0.8 },
+          // (into the bottom edge as About's own stretch leaves it, so Contact's carries on from
+          // it without a kink)
+          { x: x1 + out.dx, y: Math.max(bundle + 1, bottom - out.dy), w: 0.8 },
+          { x: x1, y: bottom, w: 0.65 },
         ],
+        // (Contact's layer takes over from the point before the bottom edge: it only shows
+        // below that edge, and About's own stretch only above it, so they meet on the one line)
         marks: { aboutIn: 0, aboutOut: 3 },
         spans: [
           { from: 0, to: 2, set: arriveBundle },
-          { from: 2, to: 3, set: leaveBundle },
+          { from: 2, to: 4, set: leaveBundle },
         ],
       }
     },
   },
   {
     id: 'contact',
+    // in from About, two loose loops over the city, and the end trailing down into it, where a
+    // few petals have fallen: traced from the board (Final board, Contact), twists and all. It
+    // comes in at a slant from About, into the first loop's left side. On narrower screens the
+    // words are at the top, so it goes round them on the right first, and the loops spread across
+    // the width below them
     build: (b) => {
-      // ends in a small loop: tied off
-      const cx = b.left + b.width * 0.6
-      const cy = b.top + b.height * 0.42
-      const r = Math.min(60, b.width * 0.06)
-      return {
-        points: [
-          { x: b.left + b.width * 0.3, y: b.top + b.height * 0.22 },
-          { x: cx - r * 1.6, y: cy + r * 0.4 },
-          { x: cx, y: cy + r },
-          { x: cx + r, y: cy },
-          { x: cx, y: cy - r },
-          { x: cx - r * 0.7, y: cy + r * 0.2 },
-          { x: cx + r * 0.4, y: cy + r * 2.2 },
-        ],
-      }
+      const narrow = matchMedia('(max-width: 860px)').matches
+      // the board's frame (1440 × 900) to the section, scaled evenly so the loops keep their shape
+      // (and by its height too, so on a wide, short screen the end stays inside it)
+      const s = narrow ? (b.width * 0.88) / 591 : Math.min(b.width / 1440, b.height / 900)
+      const at = (x: number, y: number) =>
+        narrow ? { x: b.left + b.width * 0.06 + (x - 119) * s, y: b.top + 300 + (y - 132) * s } : { x: b.left + x * s, y: b.top + y * s }
+      // (x, y on the board, and the ribbon's width there: 20px at its widest, narrower where it twists)
+      const points: Pt[] = CONTACT_LINE.slice(narrow ? 0 : 6).map(([x, y, w]) => ({ ...at(x, y), w: Math.max(0.15, w / 26) }))
+      // (first, on as About's stretch leaves its bottom edge: see leaving() in bundle.ts)
+      const out = leaving(b.width)
+      const enter = { x: b.left + out.x - out.dx, y: b.top + out.dy, w: 0.65 }
+      if (narrow) points.unshift(enter, { x: b.left + b.width * 0.88, y: b.top + 110, w: 0.8 }, { x: b.left + b.width * 0.92, y: b.top + 240, w: 0.7 })
+      else points.unshift(enter)
+      // the petals fall about where it ends, once it's drawn there
+      const hangs: Hang[] = []
+      document.querySelectorAll<HTMLElement>('#contact .contact__petal').forEach((el, i) => {
+        const [x, y, turn] = PETALS[i % PETALS.length]
+        const p = at(x, y)
+        // (on screen, where narrow screens would put some just past the edge)
+        Object.assign(el.style, { left: `${Math.min(p.x - b.left, b.width - 12 - i * 9)}px`, top: `${p.y - b.top}px` })
+        el.style.setProperty('--turn', `${turn}deg`)
+        hangs.push({ el, at: points.length - 1 })
+      })
+      return { points, hangs }
     },
   },
 ]
+
+/**
+ * Contact's thread on the board, from partway along its way in (on wide screens it comes in from
+ * About further on, at the first loop's left side): x, y and its width there.
+ */
+const CONTACT_LINE = [
+  [338, 132, 16], [298, 144, 19], [254, 154, 20], [210, 163, 19], [171, 172, 15], [141, 185, 10], [119, 216, 8], [119, 260, 17], [132, 296, 20], [149, 322, 20],
+  [180, 350, 16], [224, 370, 9], [254, 378, 6], [304, 388, 9], [340, 394, 13], [377, 398, 16], [414, 400, 18],
+  [465, 400, 20], [495, 398, 20], [535, 390, 18], [575, 375, 14], [613, 356, 8], [647, 334, 6], [676, 311, 12],
+  [703, 280, 18], [710, 251, 20], [697, 217, 18], [669, 182, 13], [644, 158, 7], [610, 134, 9], [576, 125, 17],
+  [539, 136, 20], [503, 161, 16], [480, 187, 10], [468, 223, 9], [477, 269, 17], [489, 302, 19], [505, 335, 20],
+  [527, 378, 17], [544, 407, 13], [567, 440, 5], [595, 470, 11], [632, 504, 18], [656, 530, 20], [669, 576, 11],
+  [655, 611, 3], [628, 649, 5], [610, 676, 0],
+]
+
+/** The petals on the board, fallen near the thread's end: x, y and how each lies. */
+const PETALS = [[760, 600, 20], [690, 700, -40], [820, 520, 60], [600, 780, 10]]
