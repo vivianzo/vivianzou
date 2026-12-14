@@ -29,7 +29,7 @@
 /* tall, narrow screens: taller, so they fill the bottom of the hero rather than leaving a band of
    empty paper (the sides are cropped instead) */
 @media (max-width: 860px) and (max-aspect-ratio: 4/5) {
-  .mountains { --h: 34svh; }
+  .mountains { --h: 44svh; }
 }
 /* a phone on its side: lower, so they stay under the words */
 @media (max-height: 500px) {

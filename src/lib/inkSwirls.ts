@@ -37,15 +37,28 @@ export type Swirl = {
 
 type RGB = [number, number, number]
 
+/**
+ * Laid out on a stage at least 1.25 times as wide as the hero is tall, centred: on tall, narrow
+ * screens the swirls keep their size and are cropped at the sides, rather than shrinking with the
+ * width and leaving the paper bare.
+ */
+const cropped =
+  (rect: Swirl['rect']): Swirl['rect'] =>
+  (w, h, k) => {
+    const v = Math.max(w, h * 1.25)
+    const [x, y, rw, rh] = rect(v, h, k)
+    return [x + (w - v) / 2, y, rw, rh]
+  }
+
 /** The hero's, back to front. */
-export const SWIRLS: Swirl[] = [
+export const SWIRLS: Swirl[] = ([
   { image: 'swirl', rect: (w, h, k) => [0.08 * w, -0.06 * h, 0.38 * w, 0.38 * w * k], flow: 0.04, opacity: 0.2, blur: 2, carried: 0.3 },
   { image: 'wisp', rect: (w, h, k) => [0.6 * w, 0.28 * h, 0.36 * w, 0.36 * w * k], flow: 0.04, opacity: 0.18, blur: 1.8, carried: 0.35 },
   { image: 'wisp', rect: (w, h, k) => [-0.08 * w, 0.02 * h, 0.62 * w, 0.62 * w * k], flow: 0.05, opacity: 0.4, blur: 0.6, carried: 0.75 },
   { image: 'wisp', rect: (w, h, k) => [0.42 * w, 0.5 * h, 0.42 * w, 0.42 * w * k], flow: 0.05, opacity: 0.3, blur: 0.8, carried: 0.65 },
   { image: 'swirl', rect: (w, h, k) => [0.44 * w, -0.04 * h, 0.66 * w, 0.66 * w * k], flow: 0.07, opacity: 0.62, blur: 0, carried: 1 },
   { image: 'wisp', rect: (w, h, k) => [0.3 * w, 0.55 * h, 0.9 * w, 0.9 * w * k], flow: 0.06, opacity: 0.13, blur: 0.3, carried: 1.5 },
-]
+] satisfies Swirl[]).map((sw) => ({ ...sw, rect: cropped(sw.rect) }))
 
 /** How the water and ink feel. */
 export const TUNE = {
