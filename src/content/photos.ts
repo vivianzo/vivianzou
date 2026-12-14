@@ -5,6 +5,8 @@ export type Photo = {
   shape: 'portrait' | 'landscape'
   /** The picture; left out, the print is a plain wash. */
   image?: string
+  /** What the picture shows, for screen readers (the caption is read too, so don't repeat it). */
+  alt?: string
 }
 
 export const photos: Photo[] = [

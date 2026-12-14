@@ -16,8 +16,11 @@ export default function App() {
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
       <Header />
-      <main>
+      <main id="main" tabIndex={-1}>
         <Hero />
         {/* past the hero the thread runs on behind everything below, but for About's stretch,
             which About draws itself, and Contact's, which shows only inside Contact */}

@@ -240,7 +240,9 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const head = document.querySelector('#about .about__head')?.getBoundingClientRect()
   const headL = head ? head.left - sr.left : 24
   const fx = Math.min(W - 40, Math.max(24, enter.x))
-  const margin = Math.max(8, Math.min(fx, headL - Math.min(88, headL * 0.6)))
+  // (and clear of the heading's first letter where the margin's narrow: a little off the screen's
+  // edge, if need be, as the stage clips at the sides)
+  const margin = Math.max(-4, Math.min(fx, headL - Math.min(88, Math.max(headL * 0.6, 22))))
   // (the first bend is BEND of the sweep left, 40px down: the line to it from `enter` crosses
   // the top edge at inX)
   const BEND = 0.45
@@ -312,11 +314,13 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   }
 
   const words = document.querySelector('#about .about__intro')?.getBoundingClientRect()
-  // ---- tied: the photos stacked in the middle of where they hang, the thread round them
-  const cx = (area.l + area.r) / 2
-  const cy = (area.t + area.b) / 2
+  // ---- tied: the photos stacked in the middle of where they hang, the thread round them (on
+  // narrow screens, where they hang in many rows, near the top instead, just under the words,
+  // rather than out in the middle of all that room)
   const hw = (Math.max(...boxes.map((b) => b.w)) / 2) * STACK + 12
   const hh = (Math.max(...boxes.map((b) => b.h)) / 2) * STACK + 10
+  const cx = (area.l + area.r) / 2
+  const cy = matchMedia('(max-width: 860px)').matches ? Math.min((area.t + area.b) / 2, area.t + hh + 40) : (area.t + area.b) / 2
   const k = { x: cx + hw * 0.2, y: cy - hh * 0.14 }
   // the bow is drawn for a 16px ribbon: scale it to this one
   const s = ((ribbonWidth() * 0.7) / 16) * BOW_SIZE
@@ -442,7 +446,9 @@ export function untieBundle() {
   }
   const t0 = performance.now()
   const step = (now: number) => {
-    undone = Math.min(1, (now - t0) / UNTIE_MS)
+    // (reduced motion switched on partway: finish at once)
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    undone = still ? 1 : Math.min(1, (now - t0) / UNTIE_MS)
     render()
     untying = undone < 1 ? requestAnimationFrame(step) : 0
   }

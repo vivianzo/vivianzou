@@ -1,3 +1,13 @@
-.hero { position: relative; height: 100vh; overflow: hidden; }
+.hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
 .hero__content { height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 20px; }
+/* a soft halo of paper round the words, so the swirls drifting behind don't thin them */
+.hero__content .t-lead { text-shadow: 0 0 10px var(--color-bg-page), 0 0 4px var(--color-bg-page); }
+/* tall, narrow screens: centred in the paper above the (taller) mountains */
+@media (max-width: 860px) and (max-aspect-ratio: 4/5) {
+  .hero__content { padding-block: 76px calc(34svh - 40px); }
+}
+/* a phone on its side: the words up top, clear of the mountains */
+@media (max-height: 500px) {
+  .hero__content { justify-content: flex-start; padding-top: 104px; }
+}
 .hero__dot { color: var(--color-seal); }

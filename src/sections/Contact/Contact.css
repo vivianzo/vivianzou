@@ -45,6 +45,8 @@
   color: var(--color-text-primary);
 }
 .contact__stop { color: var(--color-seal); }
+/* GitHub and LinkedIn stay together if the row wraps */
+.contact__icons { display: inline-flex; gap: 3px; margin: -7.5px; }
 /* the email, then GitHub and LinkedIn, in a row under the title */
 .contact__links {
   display: flex;
@@ -63,18 +65,19 @@
   text-underline-offset: 4px;
   transition: color 0.2s ease;
 }
-.contact__email:hover { color: var(--color-ribbon); }
-.contact__email:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 4px; border-radius: 2px; }
+.contact__email:hover { color: var(--color-accent-text); }
+.contact__email:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 4px; border-radius: 2px; }
 /* the icons, in the text's colour (so they follow the theme), red on hover as the email is */
 .contact__icon {
   display: inline-flex;
-  padding: 4px;
+  /* (44px to tap) */
+  padding: 11.5px;
   color: var(--color-text-primary);
   transition: color 0.2s ease, translate 0.2s ease;
 }
 .contact__icon svg { width: 21px; height: 21px; fill: currentColor; }
-.contact__icon:hover { color: var(--color-ribbon); translate: 0 -2px; }
-.contact__icon:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 2px; border-radius: 4px; }
+.contact__icon:hover { color: var(--color-accent-text); translate: 0 -2px; }
+.contact__icon:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: -4px; border-radius: 8px; }
 
 /* 联系 runs down from the top */
 .contact__mark {
@@ -165,6 +168,7 @@
 }
 @media (max-width: 600px) {
   .contact__links { margin-left: 4px; gap: 12px; }
+  .contact__icons { gap: 0; }
   .contact__email { font-size: 17px; }
 }
 
@@ -176,4 +180,5 @@
 @media (prefers-reduced-motion: reduce) {
   .contact__petal[data-hung] { animation: none; }
   .contact__petal, .contact__skyline, .contact__email, .contact__icon { transition: none; }
+  .contact__icon:hover { translate: none; }
 }
