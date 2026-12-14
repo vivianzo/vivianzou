@@ -41,12 +41,15 @@
   .work__list > .project:first-child .project__info { padding-right: max(0px, calc(124px - var(--mark-out))); }
 }
 @media (max-width: 860px) {
-  /* the projects stack: 作品 would sit on the first picture, so it goes back in the header's flow */
+  /* the projects are narrower (and stack, from 640px): 作品 would sit on the first picture, so it
+     goes back in the header's flow */
   .work__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
   .work__mark { position: relative; right: auto; }
-  .work__bamboo { opacity: calc(var(--bamboo-opacity) * 0.5); }
+  /* (the words run over it here: kept faint enough that they still read) */
+  .work__bamboo { opacity: calc(var(--bamboo-opacity) * 0.3); }
 }
-@media (max-width: 600px) {
+/* (and on phones, upright or on their side, where it'd take more room than the words) */
+@media (max-width: 600px), (max-height: 500px) {
   .work__mark { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {

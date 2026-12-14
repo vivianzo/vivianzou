@@ -8,7 +8,7 @@ import './About.css'
 
 /**
  * About: a few words, 关于 brushed down the right, and the photos. They come tied in a bundle,
- * which glows and beats softly, asking to be opened: click it and the bow is pulled, the thread
+ * which glows, and beats twice as it comes into view, asking to be opened: click it and the bow is pulled, the thread
  * unwinds into a two-row line, and the photos ride out along it to hang, each clipped on with a
  * little knot (the thread does this: lib/thread/bundle.ts).
  */
@@ -19,10 +19,12 @@ export default function About() {
   useEffect(() => {
     // the thread measures the stage as it lays out: have it do so now the stage is here
     relayoutThread()
-    // the bundle beats only while it's on or near the screen
+    // the bundle waits to beat until it's well onto the screen (it's placed by the thread, so
+    // watch the button over it)
     const s = stage.current
-    const io = s && new IntersectionObserver(([e]) => s.classList.toggle('is-near', e.isIntersecting), { rootMargin: '200px 0px' })
-    if (s) io?.observe(s)
+    const b = s?.querySelector('.about__untie')
+    const io = s && new IntersectionObserver(([e]) => e.isIntersecting && s.classList.add('is-near'), { threshold: 0.6 })
+    if (b) io?.observe(b)
     return () => {
       io?.disconnect()
       dropBundle()
@@ -30,8 +32,10 @@ export default function About() {
   }, [])
 
   const untie = () => {
-    // ease each photo out of its beat from wherever it is in it, rather than snapping
-    for (const el of line.current?.querySelectorAll<HTMLElement>('.about__photo') ?? []) {
+    // ease each photo out of its beat from wherever it is in it, rather than snapping (without
+    // the motion, there's no beat to ease out of)
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+    for (const el of still ? [] : (line.current?.querySelectorAll<HTMLElement>('.about__photo') ?? [])) {
       const cs = getComputedStyle(el)
       el.animate([{ scale: cs.scale, boxShadow: cs.boxShadow }, {}], { duration: 300, easing: 'ease-out' })
     }
@@ -76,7 +80,7 @@ export default function About() {
               }}
             >
               <figure className={`about__photo about__photo--${p.shape}`} onAnimationEnd={(e) => e.animationName === 'photo-sway' && e.currentTarget.classList.remove('is-swaying')}>
-                <div className="about__print">{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
+                <div className="about__print">{p.image && <img src={p.image} alt={p.alt ?? ''} loading="lazy" />}</div>
                 <figcaption>{p.caption}</figcaption>
               </figure>
               <span className="about__pin" aria-hidden>

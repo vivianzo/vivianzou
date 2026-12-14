@@ -43,7 +43,24 @@ h1, h2, h3 { margin: 0; font-family: var(--font-display); font-weight: 300; }
 
 a { color: var(--color-text-link); text-decoration: none; }
 a:hover { color: var(--color-text-primary); }
-:focus-visible { outline: 2px solid var(--color-seal); outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 3px; }
+
+/* for keyboard users: straight past the header to the page */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 30;
+  padding: 8px 14px;
+  border-radius: 4px;
+  background: var(--color-bg-page);
+  color: var(--color-text-primary);
+  box-shadow: 0 0 0 1px var(--color-border-default);
+  translate: 0 -200%;
+}
+.skip-link:focus-visible { translate: none; }
+/* (where the skip link lands: focused so the next Tab carries on from there, with no ring) */
+main:focus { outline: none; }
 
 ::selection { background: var(--color-accent-soft); color: var(--color-text-primary); }
 
@@ -52,6 +69,10 @@ a:hover { color: var(--color-text-primary); }
 .container { position: relative; max-width: calc(1080px + 48px); margin: 0 auto; padding: 0 24px; }
 
 .section { position: relative; min-height: 100vh; padding: 160px 0 120px; }
+/* phones, and phones on their side: less of the screen goes to space above each section */
+@media (max-width: 600px), (max-height: 500px) {
+  .section { padding-top: 120px; }
+}
 
 /* below the hero the thread runs behind the words, the pictures and 作品 */
 .after-hero { position: relative; }

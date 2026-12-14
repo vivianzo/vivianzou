@@ -7,11 +7,14 @@
  *     carries itself along (so motion curls and keeps going), and it calms down.
  *  2. Displacement: how far the ink has been carried, per ink layer. The dark strokes ride
  *     the water; the wash and the pale haze follow them with a lag, so the layers separate.
- *     Everything slowly drifts back, so the painting always returns.
+ *     Everything slowly drifts back, so the painting always returns (the loop keeps running
+ *     after a stir until it has, even once the flow has stopped).
  *  3. Drawing: one draw per swirl. The shader splits the ink by density into those three
- *     layers, moves each by its displacement plus a slow, always-on flow, and lets disturbed
- *     ink bleed and bloom.
- * A still pointer adds nothing; whatever was moving eases out.
+ *     layers, moves each by its displacement plus a slow flow, and lets disturbed ink bleed
+ *     and bloom.
+ * A still pointer adds nothing; whatever was moving eases out. The flow drifts for a few
+ * seconds once the swirls come into view, then eases to a stop and the loop rests until the
+ * pointer moves again (so nothing moves on its own for more than five seconds: WCAG 2.2.2).
  */
 
 /** A painting's name, as keyed in the options' `images`. */
@@ -68,6 +71,9 @@ const RENDER_SCALE = 0.6 // canvas px per CSS px; the ink is soft, so this doesn
 const MIN_SCALE = 0.3
 const SIM_CELL = 8 // CSS px per simulation cell
 const IDLE_AFTER = 6000 // ms without stirring before dropping to 30fps
+const SETTLE_AFTER = 3000 // ms without stirring (or since coming into view) before the flow eases to a stop
+const SETTLE_EASE = 0.35 // s: how quickly the flow eases to a stop, or back up when stirred
+const RETURN_AFTER = 4 * Math.max(...TUNE.settle) * 1000 // ms after a stir until stirred ink is all but back (e^-4)
 
 const HEAD = `#version 300 es
 precision highp float;
@@ -184,7 +190,14 @@ export class InkSwirls {
   private scale = RENDER_SCALE
   private cssW = 1
   private cssH = 1
-  private t0 = performance.now()
+  /** s: the flow's own clock, which slows to a stop while the swirls rest. */
+  private clock = 0
+  /** How fast the flow's clock runs: 1 while drifting, easing to 0 to rest. */
+  private pace = 1
+  /** When the swirls last woke (came into view, or were stirred from rest). */
+  private wake = 0
+  /** Stopped after settling (not paused off screen): the pointer moving wakes them. */
+  private resting = false
   private last = 0
   private lastDraw = 0
   private lastMove = -Infinity
@@ -224,7 +237,8 @@ export class InkSwirls {
     if (this.canvas.height !== ch) this.canvas.height = ch
     if (this.s && !this.lost) {
       this.makeSim(this.s)
-      this.render(!this.running || this.opts.reducedMotion)
+      // (a fresh sim at rest draws as it was: the flow where its clock stopped)
+      this.render(this.opts.reducedMotion || (!this.running && !this.resting))
     }
   }
 
@@ -239,13 +253,15 @@ export class InkSwirls {
   setInk(colors: RGB[], strength: number) {
     this.opts.inkColors = colors
     this.opts.inkStrength = strength
-    if (!this.running) this.renderStill()
+    // (at rest, the ink stays where it settled rather than going back to its first pose)
+    if (!this.running) this.resting && this.s?.sim && !this.lost ? this.render() : this.renderStill()
   }
 
   setReducedMotion(r: boolean) {
     this.opts.reducedMotion = r
     if (r) {
       this.stop()
+      this.resting = false
       this.renderStill()
     } else this.start()
   }
@@ -255,6 +271,8 @@ export class InkSwirls {
     // no float render targets: nothing can move, so draw once instead of looping
     if (this.s && !this.s.canSim) return this.renderStill()
     this.running = true
+    this.resting = false
+    this.wake = performance.now()
     this.prev = null
     this.warm = false
     this.last = performance.now()
@@ -281,6 +299,7 @@ export class InkSwirls {
 
   private onMove = (e: PointerEvent) => {
     this.pointer = { x: e.clientX, y: e.clientY }
+    if (this.resting && this.visible) this.start()
   }
 
   private onLeave = () => {
@@ -466,9 +485,20 @@ export class InkSwirls {
     const idle = now - this.lastMove > IDLE_AFTER
     if (idle && now - this.lastDraw < 32) return
     const step = idle ? Math.min(0.05, (now - this.lastDraw) / 1000) : dt
+    // (eased by the clock on the wall, so a slow display doesn't stretch it out)
+    const wall = Math.min(0.25, (now - (this.lastDraw || now)) / 1000)
     this.lastDraw = now
-    this.simulate(step, (now - this.t0) / 1000, stir)
+    // the flow eases to a stop a little after the last stir, and back up when stirred again
+    const quiet = now - Math.max(this.lastMove, this.wake) > SETTLE_AFTER
+    this.pace += ((quiet ? 0 : 1) - this.pace) * (1 - Math.exp(-wall / SETTLE_EASE))
+    this.clock += step * this.pace
+    this.simulate(step, this.clock, stir)
     this.render()
+    // rest once the flow has stopped and any stirred ink has drifted back
+    if (quiet && this.pace < 0.01 && now - this.lastMove > RETURN_AFTER) {
+      this.stop()
+      this.resting = true
+    }
   }
 
   /** If frames keep running long (slow GPU, huge screen), draw fewer pixels; recover when it's easy. */

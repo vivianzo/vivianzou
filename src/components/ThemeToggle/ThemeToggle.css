@@ -1,10 +1,10 @@
 .theme-toggle {
   display: grid;
   place-items: center;
-  /* 22px icon, 32px to tap */
-  width: 32px;
-  height: 32px;
-  margin: -5px;
+  /* 22px icon, 44px to tap (the margin keeps it taking up only the icon's room) */
+  width: 44px;
+  height: 44px;
+  margin: -11px;
   padding: 0;
   border: 0;
   border-radius: 50%;

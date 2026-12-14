@@ -143,14 +143,22 @@
 }
 @media (max-width: 860px) {
   .about { --ph: clamp(84px, (100vw - 150px) / 3.6, 150px); }
-  .about__head { display: flex; flex-direction: column; }
+  /* (as tall as 关于 and its seal, so the photos start below them, not under them) */
+  .about__head { display: flex; flex-direction: column; min-height: 250px; }
   .about__mark { right: 24px; }
   .about__mark .t-calligraphy { font-size: 80px; }
   .about__intro { max-width: calc(100% - 110px); }
 }
+/* (a phone on its side: 关于 would take more room than the words) */
+@media (max-height: 500px) {
+  .about__head { min-height: 0; }
+  .about__mark { display: none; }
+  .about__intro { max-width: none; }
+}
 @media (max-width: 600px) {
   .about { --ph: clamp(78px, (100vw - 110px) / 3.1, 130px); }
   .about__stage { padding-top: 120px; }
+  .about__head { min-height: 0; }
   .about__mark { display: none; }
   .about__intro { max-width: none; }
   .about__line { gap: 44px 16px; }
@@ -158,9 +166,8 @@
   .about__orchid--right { display: none; }
 }
 
-/* the bundle, tied, glows softly and every so often gives a little double beat, like a heart,
-   asking to be opened; under the pointer it lifts a little and glows brighter (eased in and out
-   over the beat, which carries on, so nothing jumps) */
+/* the bundle, tied, glows softly and, as it comes into view, gives two little double beats, like a
+   heart, asking to be opened; under the pointer it lifts a little and glows brighter */
 .about__untie {
   position: absolute;
   z-index: 5;
@@ -180,10 +187,11 @@
   transition: opacity 0.4s ease;
 }
 .about__untie:is(:hover, :focus-visible)::before { opacity: 1; }
-.about__untie:focus-visible { outline: 2px solid var(--color-ribbon); outline-offset: 10px; }
-.about__stage:has(.about__untie:not([hidden])) .about__photo { animation: untie-call 2.6s ease-in-out infinite; }
-/* (and rests while it's off screen: About.tsx marks the stage is-near while it's on or near it) */
-.about__stage:not(.is-near) .about__photo { animation-play-state: paused; }
+.about__untie:focus-visible { outline: 2px solid var(--color-accent-text); outline-offset: 10px; }
+/* it beats twice when it comes into view, then glows steadily (so it doesn't go on moving) */
+.about__stage:has(.about__untie:not([hidden])) .about__photo { box-shadow: var(--photo-shadow), 0 0 12px 1px var(--photo-glow-dim); animation: untie-call 2.6s ease-in-out 2; }
+/* (and waits till it's on screen: About.tsx marks the stage is-near once it's well in view) */
+.about__stage:not(.is-near):has(.about__untie:not([hidden])) .about__photo { animation-play-state: paused; }
 .about__stage:has(.about__untie:not([hidden]):is(:hover, :focus-visible)) .about__photo { translate: 0 -6px; }
 @keyframes untie-call {
   0%, 40%, 100% { scale: 1; box-shadow: var(--photo-shadow), 0 0 12px 1px var(--photo-glow-dim); }
@@ -197,5 +205,6 @@
 @media (prefers-reduced-motion: reduce) {
   .about__stage:has(.about__untie:not([hidden])) .about__photo { animation: none; box-shadow: var(--photo-shadow), 0 0 18px 3px var(--photo-glow-dim); }
   .about__orchid, .about__photo { transition: none; }
+  .about__stage:has(.about__untie:not([hidden]):is(:hover, :focus-visible)) .about__photo { translate: none; }
   .about__photo[data-hung], .about__photo[data-hung].is-swaying { animation: none; }
 }

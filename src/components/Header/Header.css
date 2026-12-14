@@ -21,6 +21,8 @@
 .site-nav { display: flex; align-items: center; gap: 32px; }
 .site-nav__links { position: relative; display: flex; gap: 32px; }
 .site-nav__link { position: relative; color: var(--color-text-secondary); }
+/* a taller target to tap than the words (without moving them) */
+.site-nav__link::after { content: ''; position: absolute; inset: -12px -8px; }
 .site-nav__link:hover, .site-nav__link[aria-current] { color: var(--color-text-primary); }
 
 /* the ink swipe and the vermilion dot: one mark that slides to the active link */
@@ -59,6 +61,11 @@
 
 @media (max-width: 380px) {
   .site-nav, .site-nav__links { gap: 20px; }
+}
+/* phones, and phones on their side: a slimmer header */
+@media (max-width: 600px), (max-height: 500px) {
+  .site-header__inner { height: 76px; }
+  .site-header.is-scrolled .site-header__inner { height: 64px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
