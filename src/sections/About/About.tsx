@@ -3,6 +3,7 @@ import KnotClip from '../../components/Knot/KnotClip'
 import Seal from '../../components/Seal/Seal'
 import { photos } from '../../content/photos'
 import { relayoutThread } from '../../lib/thread'
+import { useNear } from '../../lib/useNear'
 import { BEHIND, IN_FRONT, dropBundle, untieBundle } from '../../lib/thread/bundle'
 import './About.css'
 
@@ -15,6 +16,8 @@ import './About.css'
 export default function About() {
   const stage = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLUListElement>(null)
+  // (the orchids are fetched only as the section comes near)
+  const near = useNear(stage)
 
   useEffect(() => {
     // the thread measures the stage as it lays out: have it do so now the stage is here
@@ -48,8 +51,12 @@ export default function About() {
   return (
     <section id="about" className="section about" aria-labelledby="about-title">
       <div ref={stage} className="about__stage">
-        <div className="about__orchid about__orchid--left" aria-hidden />
-        <div className="about__orchid about__orchid--right" aria-hidden />
+        {near && (
+          <>
+            <div className="about__orchid about__orchid--left" aria-hidden />
+            <div className="about__orchid about__orchid--right" aria-hidden />
+          </>
+        )}
         <svg className="about__thread about__thread--behind" aria-hidden>
           {BEHIND.map((p) => (
             <path key={p} data-piece={p} />

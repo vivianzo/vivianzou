@@ -58,6 +58,11 @@
   -webkit-mask: url('../../assets/orchid.webp') 0 100% / contain no-repeat;
   mask: url('../../assets/orchid.webp') 0 100% / contain no-repeat;
   transition: opacity 0.4s ease;
+  /* (put in only as the section comes near: fade it in, if it's on screen by then) */
+  animation: orchid-in 0.8s ease backwards;
+}
+@keyframes orchid-in {
+  from { opacity: 0; }
 }
 .about__orchid--left { left: -40px; }
 .about__orchid--right { right: -40px; width: 270px; height: 405px; transform: scaleX(-1); opacity: calc(var(--bamboo-opacity) * 0.8); }
@@ -205,6 +210,7 @@
 @media (prefers-reduced-motion: reduce) {
   .about__stage:has(.about__untie:not([hidden])) .about__photo { animation: none; box-shadow: var(--photo-shadow), 0 0 18px 3px var(--photo-glow-dim); }
   .about__orchid, .about__photo { transition: none; }
+  .about__orchid { animation: none; }
   .about__stage:has(.about__untie:not([hidden]):is(:hover, :focus-visible)) .about__photo { translate: none; }
   .about__photo[data-hung], .about__photo[data-hung].is-swaying { animation: none; }
 }

@@ -123,6 +123,11 @@
     linear-gradient(to bottom, transparent, #000 15%) alpha;
   mask-composite: intersect;
   transition: opacity 0.4s ease;
+  /* (put in only as the section comes near: fade it in, if it's on screen by then) */
+  animation: art-in 0.8s ease backwards;
+}
+@keyframes art-in {
+  from { opacity: 0; }
 }
 
 /* the mist over it (InkSwirls, in the paper's colour and the ink's): over the skyline, thinning
@@ -181,4 +186,5 @@
   .contact__petal[data-hung] { animation: none; }
   .contact__petal, .contact__skyline, .contact__email, .contact__icon { transition: none; }
   .contact__icon:hover { translate: none; }
+  .contact__skyline { animation: none; }
 }

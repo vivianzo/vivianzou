@@ -1,0 +1,13 @@
+{
+  "name": "Vivian Zou",
+  "short_name": "Vivian Zou",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#f5ebe0",
+  "theme_color": "#f5ebe0",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
