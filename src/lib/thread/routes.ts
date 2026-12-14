@@ -52,11 +52,15 @@ function rows(): Row[] {
  * Work on a narrow screen, where each project's words sit under its picture: the ribbon keeps
  * to the side margins, and crosses over just above each row's divider, through its knot.
  */
-function stackedWork(b: Rect, rs: Row[]): { points: Pt[]; hangs: Hang[] } {
+function stackedWork(b: Rect, rs: Row[], from?: Pt): { points: Pt[]; hangs: Hang[] } {
   const g = 14
   const side = [b.left + g, b.left + b.width - g]
-  let at = 0
-  const points: Pt[] = [{ x: side[at], y: b.top + 120, w: 0.8 }]
+  // the hero leaves it heading down and to the right: it carries on that way, down the right
+  // margin (clear of the heading, on the left), rather than turning sharply back to the left
+  let at = 1
+  const points: Pt[] = []
+  if (from) points.push({ x: from.x + (side[at] - from.x) * 0.55, y: from.y + 90, w: 0.8 })
+  points.push({ x: side[at], y: Math.max(b.top + 120, (from?.y ?? 0) + 200), w: 0.7 })
   const hangs: Hang[] = []
   for (const r of rs) {
     // the last line of the row above ends 10px over the knot: keep below it
@@ -66,7 +70,11 @@ function stackedWork(b: Rect, rs: Row[]): { points: Pt[]; hangs: Hang[] } {
     at = 1 - at
     points.push({ x: side[at], y: r.knot.y + 12, w: 0.45 })
   }
-  points.push({ x: side[at], y: b.top + b.height - 60, w: 0.8 })
+  // it leaves for About down the left margin (About takes it on from there, clear of its heading):
+  // if the last row left it on the right, it crosses back under that row's words
+  const last = rs[rs.length - 1]
+  if (at === 1 && last) points.push({ x: side[1], y: last.bottom - 30, w: 0.6 }, { x: b.left + b.width * 0.5, y: last.bottom + 8, w: 0.85 })
+  points.push({ x: side[0], y: b.top + b.height - 30, w: 0.8 })
   return { points, hangs }
 }
 
@@ -104,7 +112,7 @@ export const SECTIONS: Section[] = [
     // margin. It twists narrow at the turns and opens out along the straights, like silk
     build: (b, prev) => {
       const rs = rows()
-      if (matchMedia('(max-width: 860px)').matches) return stackedWork(b, rs)
+      if (matchMedia('(max-width: 860px)').matches) return stackedWork(b, rs, prev[prev.length - 1])
       const right = b.left + b.width
       const list = document.querySelector('#work .work__list')?.getBoundingClientRect()
       const textRight = list ? list.right + scrollX : right - b.width * 0.12

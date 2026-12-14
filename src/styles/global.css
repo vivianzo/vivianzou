@@ -81,6 +81,11 @@ main:focus { outline: none; }
 @media (max-width: 600px), (max-height: 500px) {
   .section { padding-top: 120px; }
 }
+/* narrower screens: less room under a section, too (the rows stack, so there's no wide ending to
+   balance) */
+@media (max-width: 860px) {
+  .section { padding-bottom: 64px; }
+}
 
 /* below the hero the thread runs behind the words, the pictures and 作品 */
 .after-hero { position: relative; }

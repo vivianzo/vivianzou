@@ -164,7 +164,7 @@
 }
 @media (max-width: 600px) {
   .about { --ph: clamp(78px, (100vw - 110px) / 3.1, 130px); }
-  .about__stage { padding-top: 120px; }
+  .about__stage { padding-top: 104px; }
   .about__head { min-height: 0; }
   .about__mark { display: none; }
   .about__intro { max-width: none; }
