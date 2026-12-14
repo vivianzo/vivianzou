@@ -90,6 +90,13 @@
 /* (it's given focus when the bundle is untied, so it's announced; no ring, as it's not
    something to press) */
 .about__line:focus { outline: none; }
+/* tied, on narrow screens, the line is held to a little under the bundle (bundle.ts sets
+   --tied-h), rather than keeping all the room its rows will need, empty, under it (the stage
+   still fills the screen at least); untied, it takes the room its
+   rows need. (Held, the pegs run on over the edge, under the photos ridden in to the bundle: they
+   don't take the pointer, so they can't cover anything below) */
+.about__stage:not(.is-untied) .about__line { max-height: var(--tied-h, none); }
+.about__stage:not(.is-untied) .about__peg { pointer-events: none; }
 .about__peg { position: relative; }
 .about__photo {
   position: relative;

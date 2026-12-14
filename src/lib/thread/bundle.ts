@@ -1,3 +1,4 @@
+import { relayoutThread } from './thread'
 import { indexAt, polyline, ribbonPath, ribbonWidth, sampleCurve, type Pt, type Samples } from './ribbon'
 
 /**
@@ -96,8 +97,14 @@ const LOOSE_END = 70
  * stage's bottom edge, where it's cut off (see About.css).
  */
 export function leaving(width: number) {
-  return matchMedia('(max-width: 860px)').matches ? { x: width * 0.84, dx: -12, dy: 50 } : { x: width * 0.09, dx: 18, dy: 50 }
+  return matchMedia('(max-width: 860px)').matches ? { x: width * 0.84, dx: -12, dy: 50 } : { x: exitAt ?? width * 0.09, dx: 18, dy: 50 }
 }
+/**
+ * On wide screens, where it leaves instead, if the hanging line's last row runs right to left:
+ * from under where its end comes down, if that's further left (but not out at the screen's edge,
+ * so Contact's stretch needn't double back on to the screen). See measureBundle().
+ */
+let exitAt: number | null = null
 /**
  * From `a` round to `b` in one arc: setting off straight down from `a` and arriving heading as
  * `out` says (see leaving()). Points along a cubic curve, its first control point below `a`, its
@@ -107,7 +114,11 @@ function sweepTo(a: { x: number; y: number }, b: { x: number; y: number }, out: 
   const reach = Math.hypot(b.x - a.x, b.y - a.y) * 0.4
   const n = Math.hypot(out.dx, out.dy)
   const c1 = { x: a.x, y: a.y + Math.min(reach, (b.y - a.y) * 0.6) }
-  const c2 = { x: b.x + (out.dx / n) * reach, y: b.y - (out.dy / n) * reach }
+  // (if it has to come in from the far side of `b` to arrive that way, it comes only a little way
+  // past it, so it bends once on the way down rather than bulging out and back)
+  const ux = out.dx / n
+  const back = (a.x - b.x) * ux < 0 ? Math.min(reach, 12 / Math.max(Math.abs(ux), 0.01)) : reach
+  const c2 = { x: b.x + ux * back, y: b.y - (out.dy / n) * back }
   return [0.2, 0.4, 0.6, 0.8, 0.92, 1].map((t) => {
     const u = 1 - t
     return {
@@ -207,7 +218,6 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   if (!stage || !pegs.length) return drop()
   const sr = stage.getBoundingClientRect()
   const W = stage.clientWidth
-  const H = stage.offsetHeight
   const boxes = pegs.map((el) => {
     const r = el.getBoundingClientRect()
     return { el, x: r.left - sr.left, y: r.top - sr.top, w: r.width, h: r.height }
@@ -228,10 +238,35 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
       b.el.querySelector<HTMLElement>('.about__photo')?.style.removeProperty('transform')
       b.el.querySelector<HTMLElement>('.about__pin')?.style.removeProperty('opacity')
     }
+    stage.style.removeProperty('--tied-h')
+    stage.classList.add('is-untied')
     return drop(paths)
   }
+  // ---- tied: the photos stacked in the middle of where they hang, the thread round them (on
+  // narrow screens, where they hang in many rows, near the top instead, just under the words,
+  // rather than out in the middle of all that room)
+  const hw = (Math.max(...boxes.map((b) => b.w)) / 2) * STACK + 12
+  const hh = (Math.max(...boxes.map((b) => b.h)) / 2) * STACK + 10
+  const cx = (area.l + area.r) / 2
+  const narrow = matchMedia('(max-width: 860px)').matches
+  const cy = narrow ? Math.min((area.t + area.b) / 2, area.t + hh + 40) : (area.t + area.b) / 2
+  // (and there, while it's tied, the stage stops a little under the bundle, rather than keeping
+  // all the room the rows will hang in: About.css holds the line to this height until it's untied)
+  const lineEl = document.querySelector<HTMLElement>('#about .about__line')
+  const tiedH = narrow && lineEl ? `${Math.ceil(cy + hh + 40 - (lineEl.getBoundingClientRect().top - sr.top))}px` : ''
+  if (stage.style.getPropertyValue('--tied-h') !== tiedH) stage.style.setProperty('--tied-h', tiedH)
+  stage.classList.toggle('is-untied', undone > 0 || untying > 0)
+  // (the stage's height, now that's settled)
+  const H = stage.offsetHeight
   const button = document.querySelector<HTMLElement>('#about .about__untie')
-  // it leaves under the photos, for Contact
+  // it leaves under the photos, for Contact: on wide screens, if the last row runs right to left,
+  // from under where its end comes round and down (see below), if that's further left, so it keeps
+  // on one way (see exitAt)
+  const last = rows[rows.length - 1]
+  // (it comes down DROP past the row's end, but not off the screen's edge)
+  const DROP = 30
+  const dropAt = (endX: number, away: number) => (away < 0 ? Math.max(16, endX - DROP) : Math.min(W - 16, endX + DROP))
+  exitAt = !narrow && rows.length % 2 === 0 ? Math.max(W * 0.06, Math.min(W * 0.09, dropAt(Math.min(...last.map((b) => b.x)) - 50, -1) - 16)) : null
   const out = leaving(W)
   const outX = out.x
   // it comes in partway across and sweeps down and left into the margin, clear of the heading
@@ -292,11 +327,13 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
     if (r === 0) hangCuts.push(hang.length - 1)
   })
   hangCuts.push(hang.length - 1)
-  // then down past the end of the last row and under the photos, so it doesn't cross them
+  // then on round the end of the last row, the way it was going, and down under the photos, so
+  // it doesn't cross them (or double back on itself)
   const end = hang[hang.length - 1]
-  const away = end.x < outX ? -1 : 1
-  hang.push({ x: end.x + away * 30, y: end.y + 40, w: 0.6 })
-  hang.push({ x: end.x + away * 20, y: area.b - 10, w: 0.6 })
+  const away = (rows.length - 1) % 2 === 0 ? 1 : -1
+  const dropX = dropAt(end.x, away)
+  hang.push({ x: dropX, y: end.y + 40, w: 0.6 })
+  hang.push({ x: dropX, y: area.b - 10, w: 0.6 })
   // and round to where it leaves in one arc (narrowing to Contact's width where they meet)
   hang.push(...sweepTo(hang[hang.length - 1], { x: outX, y: H }, out))
   hang.push({ x: outX - out.dx, y: H + out.dy, w: 0.65 })
@@ -314,13 +351,7 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   }
 
   const words = document.querySelector('#about .about__intro')?.getBoundingClientRect()
-  // ---- tied: the photos stacked in the middle of where they hang, the thread round them (on
-  // narrow screens, where they hang in many rows, near the top instead, just under the words,
-  // rather than out in the middle of all that room)
-  const hw = (Math.max(...boxes.map((b) => b.w)) / 2) * STACK + 12
-  const hh = (Math.max(...boxes.map((b) => b.h)) / 2) * STACK + 10
-  const cx = (area.l + area.r) / 2
-  const cy = matchMedia('(max-width: 860px)').matches ? Math.min((area.t + area.b) / 2, area.t + hh + 40) : (area.t + area.b) / 2
+  // ---- tied: the thread round the stack
   const k = { x: cx + hw * 0.2, y: cy - hh * 0.14 }
   // the bow is drawn for a 16px ribbon: scale it to this one
   const s = ((ribbonWidth() * 0.7) / 16) * BOW_SIZE
@@ -439,9 +470,13 @@ export function leaveBundle(p: number) {
 export function untieBundle() {
   if (undone > 0 || untying) return
   document.querySelector<HTMLElement>('#about .about__untie')?.setAttribute('hidden', '')
+  // (the stage makes room for the rows now; the thread is laid out again for it)
+  document.querySelector('#about .about__stage')?.classList.add('is-untied')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // (untied at once: drawn when it's laid out again, for the stage's new height, rather than
+    // now, across the room it's only just been given)
     undone = 1
-    render()
+    relayoutThread()
     return
   }
   const t0 = performance.now()
@@ -560,6 +595,7 @@ function drop(paths = g?.paths) {
   for (const el of paths?.values() ?? []) el.removeAttribute('d')
   document.querySelector<HTMLElement>('#about .about__untie')?.setAttribute('hidden', '')
   g = null
+  exitAt = null
   drawnFor = ''
   line = null
   return null
