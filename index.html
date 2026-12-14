@@ -3,18 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Vivian Zou — CS + Math at Northeastern. Software, iOS and backend." />
-    <title>Vivian Zou</title>
+    <title>Vivian Zou · Software Engineer</title>
+    <meta name="description" content="Vivian Zou is a software engineer studying Computer Science and Math at Northeastern. Selected work, background, and ways to get in touch." />
+    <link rel="canonical" href="https://vivianzo.github.io/vivianzou/" />
     <meta name="color-scheme" content="light dark" />
+    <!-- the browser's bar in the page's colour (the script below and src/lib/theme.ts keep it in step with the theme) -->
+    <meta name="theme-color" content="#f5ebe0" />
     <script>
       // apply the saved theme before first paint (light by default); key matches THEME_KEY in src/lib/theme.ts
-      try { if (localStorage.getItem('vz-theme') === 'dark') document.documentElement.dataset.theme = 'dark' } catch {}
+      try {
+        if (localStorage.getItem('vz-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark'
+          document.querySelector('meta[name="theme-color"]').content = '#1b1816'
+        }
+      } catch {}
     </script>
+
+    <!-- (files in public/: written from the root, Vite adds the base path) -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- link previews: full URLs, as crawlers need (rename og.jpg if it changes, so caches refetch) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Vivian Zou" />
+    <meta property="og:title" content="Vivian Zou · Software Engineer" />
+    <meta property="og:description" content="Software engineer studying CS + Math at Northeastern. Selected work, background, and ways to get in touch." />
+    <meta property="og:url" content="https://vivianzo.github.io/vivianzou/" />
+    <meta property="og:image" content="https://vivianzo.github.io/vivianzou/og.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Vivian Zou, in serif type on paper, above ink-wash mountains crossed by a red thread." />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Vivian Zou · Software Engineer" />
+    <meta name="twitter:description" content="Software engineer studying CS + Math at Northeastern." />
+    <meta name="twitter:image" content="https://vivianzo.github.io/vivianzou/og.jpg" />
+    <meta name="twitter:image:alt" content="Vivian Zou, in serif type on paper, above ink-wash mountains crossed by a red thread." />
+
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;1,6..72,300&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
-    <!-- the brush calligraphy: only the characters the page uses (作品, 关于, 联系) -->
-    <link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&text=%E4%BD%9C%E5%93%81%E5%85%B3%E4%BA%8E%E8%81%94%E7%B3%BB&display=swap" rel="stylesheet" />
+    <!-- (no italic: nothing on the page is set in it) -->
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+    <!-- the brush calligraphy: only the characters the page uses (作品, 关于, 联系). None of them are
+         on the first screen, so it loads without holding up the first paint -->
+    <link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&text=%E4%BD%9C%E5%93%81%E5%85%B3%E4%BA%8E%E8%81%94%E7%B3%BB&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   </head>
   <body>
     <div id="root"></div>

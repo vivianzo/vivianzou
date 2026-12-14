@@ -1,9 +1,11 @@
+import { useRef } from 'react'
 import mistUrl from '../../assets/mist.webp'
 import InkSwirls from '../../components/InkSwirls/InkSwirls'
 import Seal from '../../components/Seal/Seal'
 import Thread from '../../components/Thread/Thread'
 import { email, github, linkedin } from '../../content/contact'
 import type { Swirl } from '../../lib/inkSwirls'
+import { useNear } from '../../lib/useNear'
 import './Contact.css'
 
 /**
@@ -32,10 +34,13 @@ const MIST_COLORS = ['--color-bg-page', '--color-ink']
  * stirs under the pointer.
  */
 export default function Contact() {
+  // (the skyline and the mist are fetched and set up only as the section comes near)
+  const section = useRef<HTMLElement>(null)
+  const near = useNear(section)
   return (
-    <section id="contact" className="section contact" aria-labelledby="contact-title">
-      <div className="contact__skyline" aria-hidden />
-      <InkSwirls paintings={{ mist: mistUrl }} layers={MIST} colors={MIST_COLORS} strength="--mist-strength" className="contact__mist" />
+    <section ref={section} id="contact" className="section contact" aria-labelledby="contact-title">
+      {near && <div className="contact__skyline" aria-hidden />}
+      {near && <InkSwirls paintings={{ mist: mistUrl }} layers={MIST} colors={MIST_COLORS} strength="--mist-strength" className="contact__mist" />}
       {/* the thread, on from About: over the city, behind the words. Its layer is cut off at the
           top edge, where About's own stretch stops */}
       <Thread from="aboutOut" to="end" />

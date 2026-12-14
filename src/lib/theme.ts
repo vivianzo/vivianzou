@@ -15,8 +15,14 @@ export function getTheme(): Theme {
   return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'
 }
 
+/** The browser's bar (theme-color), in the page's colour. */
+function tintBrowser(t: Theme) {
+  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', t === 'dark' ? '#1b1816' : '#f5ebe0')
+}
+
 export function setTheme(t: Theme) {
   document.documentElement.dataset.theme = t
+  tintBrowser(t)
   try {
     localStorage.setItem(THEME_KEY, t)
   } catch {
@@ -29,6 +35,7 @@ export function setTheme(t: Theme) {
 addEventListener('storage', (e) => {
   if (e.key !== THEME_KEY) return
   document.documentElement.dataset.theme = e.newValue === 'dark' ? 'dark' : 'light'
+  tintBrowser(getTheme())
   listeners.forEach((l) => l())
 })
 

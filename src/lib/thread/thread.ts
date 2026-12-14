@@ -13,7 +13,8 @@ import { SECTIONS, type Hang, type Mark, type Span } from './routes'
 
 // ---- state
 
-type Layer = { el: SVGSVGElement; from: Mark; to: Mark; ox: number; oy: number; h: number; path: SVGPathElement }
+/** (`key`: what its path was last built for, so a stretch that hasn't changed isn't built again) */
+type Layer = { el: SVGSVGElement; from: Mark; to: Mark; ox: number; oy: number; h: number; path: SVGPathElement; key?: string }
 
 /** px of scroll before the page's bottom over which the line it's drawn to moves on down (see aim()). */
 const LAST_STRETCH = 300
@@ -50,10 +51,15 @@ function layout() {
     // nothing to thread through (sections missing): draw nothing
     curve = null
     spans = []
-    for (const l of layers) l.path.removeAttribute('d')
+    for (const l of layers) {
+      l.path.removeAttribute('d')
+      l.key = undefined
+    }
     return
   }
   const c = (curve = sampleCurve(points))
+  // (a new curve: every layer's path is built afresh)
+  for (const l of layers) l.key = undefined
   const sAt = (i: number | undefined) => (i === undefined ? 0 : c.s[c.at[i]])
   hung = hangs.map((h) => ({ el: h.el, s: sAt(h.at) }))
   // (told their progress afresh on the next draw, since what follows them was measured anew)
@@ -123,7 +129,12 @@ function draw() {
     // (a layer the head has passed the end of runs on at full width into the next: only the
     // head itself tapers)
     const head = drawn > marks[l.to] ? Infinity : drawn
-    l.path.setAttribute('d', ribbonPath(curve, from, to, head, width, l.ox, l.oy, l.h))
+    // (a layer the head hasn't reached, or has passed the end of, is the same as last frame:
+    // most layers, most frames)
+    const key = to <= from ? '' : `${from} ${to} ${head} ${width} ${l.ox} ${l.oy} ${l.h}`
+    if (key === l.key) continue
+    l.key = key
+    l.path.setAttribute('d', key ? ribbonPath(curve, from, to, head, width, l.ox, l.oy, l.h) : '')
   }
   // hang each thing once the thread's head is past it; take it down if the thread draws back
   for (const h of hung) {
@@ -194,6 +205,8 @@ function start() {
   observer = new ResizeObserver(relayout)
   observer.observe(document.body)
   document.fonts?.ready.then(relayout)
+  // (and again for a font that comes in later: the calligraphy loads after the first paint)
+  document.fonts?.addEventListener('loadingdone', relayout)
   relayout()
 }
 
@@ -202,6 +215,7 @@ function stop() {
   removeEventListener('scroll', kick)
   removeEventListener('resize', relayout)
   observer?.disconnect()
+  document.fonts?.removeEventListener('loadingdone', relayout)
   cancelAnimationFrame(raf)
   cancelAnimationFrame(pending)
   raf = 0

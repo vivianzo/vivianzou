@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- the header seal, simplified for 16-32px: no grain/wobble filter, a thicker carved border,
+       the blossom scaled up ~15% about its centre, stamens drawn heavier so they still carve the petals -->
+  <path fill="#a3473a" d="M1 .5 10.6 1.2 21.4.6 32 1.1 42.6.8 47.3.6 47.6 10.6 47.1 21.4 47.6 32 47.2 42.6 47.5 47.4 37.4 47.1 26.6 47.6 16 47.2 5.4 47.5.6 47.3.9 37.4.4 26.6.8 16 .4 5.4Z"/>
+  <rect x="4.6" y="4.6" width="38.8" height="38.8" rx="1.2" fill="none" stroke="#f5ebe0" stroke-width="2.6"/>
+  <g transform="translate(24 24) scale(1.15) translate(-24 -24)">
+    <g fill="#f5ebe0">
+      <circle cx="22.75" cy="15.13" r="5.92"/>
+      <circle cx="32.06" cy="20.07" r="5.6"/>
+      <circle cx="30.22" cy="30.45" r="6.08"/>
+      <circle cx="19.79" cy="31.91" r="5.44"/>
+      <circle cx="15.18" cy="22.45" r="5.76"/>
+      <circle cx="24" cy="24" r="6"/>
+    </g>
+    <path stroke="#a3473a" stroke-width="1.5" stroke-linecap="round" d="M24 24 23 17.6M24 24l5.8-2.8M24 24l4.4 4.6M24 24l-3 5.6M24 24l-6.3-1.1"/>
+    <circle cx="24" cy="24" r="2.7" fill="#a3473a"/>
+  </g>
+</svg>
