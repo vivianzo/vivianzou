@@ -55,7 +55,7 @@ export default function InkSwirls({ paintings = HERO_PAINTINGS, layers = SWIRLS,
   const stillRef = useRef<HTMLDivElement>(null)
   const [fallback, setFallback] = useState(false)
   const [ink, setInk] = useState<Ink | null>(null)
-  // (the still fallback's size: its layout can depend on its shape, as the hero's does)
+  // the still fallback's size, for layouts that depend on its shape
   const [stillBox, setStillBox] = useState<{ w: number; h: number } | null>(null)
   const engineRef = useRef<Engine | null>(null)
   const setup = useRef({ paintings, layers, colors, strength })
@@ -150,7 +150,7 @@ export default function InkSwirls({ paintings = HERO_PAINTINGS, layers = SWIRLS,
           stillBox.w > 0 &&
           stillBox.h > 0 &&
           laid.map((s, i) => {
-            // rect() for the box's size, in percent of it: left/top/width
+            // rect() in percent of the box: left/top/width
             const [px, py, pw] = s.rect(stillBox.w, stillBox.h, 1)
             const [x, y, w] = [(px / stillBox.w) * 100, (py / stillBox.h) * 100, (pw / stillBox.w) * 100]
             return <img key={i} src={paintings[s.image]} alt="" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, filter: `url(#${filters[i].id})` }} />

@@ -37,11 +37,7 @@ export type Swirl = {
 
 type RGB = [number, number, number]
 
-/**
- * Laid out on a stage at least 1.25 times as wide as the hero is tall, centred: on tall, narrow
- * screens the swirls keep their size and are cropped at the sides, rather than shrinking with the
- * width and leaving the paper bare.
- */
+/** On tall, narrow screens the swirls keep their size and are cropped at the sides. */
 const cropped =
   (rect: Swirl['rect']): Swirl['rect'] =>
   (w, h, k) => {

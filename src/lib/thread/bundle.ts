@@ -99,11 +99,7 @@ const LOOSE_END = 70
 export function leaving(width: number) {
   return matchMedia('(max-width: 860px)').matches ? { x: width * 0.84, dx: -12, dy: 50 } : { x: exitAt ?? width * 0.09, dx: 18, dy: 50 }
 }
-/**
- * On wide screens, where it leaves instead, if the hanging line's last row runs right to left:
- * from under where its end comes down, if that's further left (but not out at the screen's edge,
- * so Contact's stretch needn't double back on to the screen). See measureBundle().
- */
+/** Where it leaves on wide screens when the last row ends on the left (see measureBundle()). */
 let exitAt: number | null = null
 /**
  * From `a` round to `b` in one arc: setting off straight down from `a` and arriving heading as
@@ -114,8 +110,7 @@ function sweepTo(a: { x: number; y: number }, b: { x: number; y: number }, out: 
   const reach = Math.hypot(b.x - a.x, b.y - a.y) * 0.4
   const n = Math.hypot(out.dx, out.dy)
   const c1 = { x: a.x, y: a.y + Math.min(reach, (b.y - a.y) * 0.6) }
-  // (if it has to come in from the far side of `b` to arrive that way, it comes only a little way
-  // past it, so it bends once on the way down rather than bulging out and back)
+  // (coming in from the far side of `b`, it overshoots only a little, so it doesn't bulge)
   const ux = out.dx / n
   const back = (a.x - b.x) * ux < 0 ? Math.min(reach, 12 / Math.max(Math.abs(ux), 0.01)) : reach
   const c2 = { x: b.x + ux * back, y: b.y - (out.dy / n) * back }
@@ -250,20 +245,17 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const cx = (area.l + area.r) / 2
   const narrow = matchMedia('(max-width: 860px)').matches
   const cy = narrow ? Math.min((area.t + area.b) / 2, area.t + hh + 40) : (area.t + area.b) / 2
-  // (and there, while it's tied, the stage stops a little under the bundle, rather than keeping
-  // all the room the rows will hang in: About.css holds the line to this height until it's untied)
+  // (there, while tied, the stage ends just under the bundle: see About.css)
   const lineEl = document.querySelector<HTMLElement>('#about .about__line')
   const tiedH = narrow && lineEl ? `${Math.ceil(cy + hh + 40 - (lineEl.getBoundingClientRect().top - sr.top))}px` : ''
   if (stage.style.getPropertyValue('--tied-h') !== tiedH) stage.style.setProperty('--tied-h', tiedH)
   stage.classList.toggle('is-untied', undone > 0 || untying > 0)
-  // (the stage's height, now that's settled)
   const H = stage.offsetHeight
   const button = document.querySelector<HTMLElement>('#about .about__untie')
-  // it leaves under the photos, for Contact: on wide screens, if the last row runs right to left,
-  // from under where its end comes round and down (see below), if that's further left, so it keeps
-  // on one way (see exitAt)
+  // it leaves under the photos, for Contact (on wide screens, under the last row's end if that's
+  // further left)
   const last = rows[rows.length - 1]
-  // (it comes down DROP past the row's end, but not off the screen's edge)
+  // (it comes down DROP past the row's end, on screen)
   const DROP = 30
   const dropAt = (endX: number, away: number) => (away < 0 ? Math.max(16, endX - DROP) : Math.min(W - 16, endX + DROP))
   exitAt = !narrow && rows.length % 2 === 0 ? Math.max(W * 0.06, Math.min(W * 0.09, dropAt(Math.min(...last.map((b) => b.x)) - 50, -1) - 16)) : null
@@ -327,8 +319,7 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
     if (r === 0) hangCuts.push(hang.length - 1)
   })
   hangCuts.push(hang.length - 1)
-  // then on round the end of the last row, the way it was going, and down under the photos, so
-  // it doesn't cross them (or double back on itself)
+  // then on round the end of the last row and down under the photos
   const end = hang[hang.length - 1]
   const away = (rows.length - 1) % 2 === 0 ? 1 : -1
   const dropX = dropAt(end.x, away)
@@ -470,11 +461,10 @@ export function leaveBundle(p: number) {
 export function untieBundle() {
   if (undone > 0 || untying) return
   document.querySelector<HTMLElement>('#about .about__untie')?.setAttribute('hidden', '')
-  // (the stage makes room for the rows now; the thread is laid out again for it)
+  // (the stage makes room for the rows)
   document.querySelector('#about .about__stage')?.classList.add('is-untied')
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // (untied at once: drawn when it's laid out again, for the stage's new height, rather than
-    // now, across the room it's only just been given)
+    // (drawn once it's laid out for the stage's new height)
     undone = 1
     relayoutThread()
     return

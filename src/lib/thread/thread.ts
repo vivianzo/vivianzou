@@ -150,7 +150,7 @@ function frame(now: number) {
   raf = drawn === target ? 0 : requestAnimationFrame(frame)
 }
 
-/** px above the screen's top edge the skip stops short of (see kick()). */
+/** How far above the screen the head skips to (see kick()). */
 const UNSEEN_MARGIN = 160
 
 function kick() {
@@ -163,12 +163,9 @@ function kick() {
     }
     return
   }
-  // (what's above the screen needn't be drawn on, as no one sees it: after a reload part way down
-  // the page, or a jump down it, the head starts from the top of the screen, not the page's)
+  // (after a reload or a jump down the page, skip what's above the screen rather than drawing it on)
   if (drawn < target) {
     let i = indexAt(curve, drawn)
-    // (stopping a little short of it, so the ribbon's edge and a knot hanging just above the screen
-    // aren't shown at once, without the thread drawn on to them)
     while (i < curve.y.length - 1 && curve.y[i] < scrollY - UNSEEN_MARGIN) i++
     const unseen = Math.min(target, curve.s[i])
     if (unseen > drawn) {

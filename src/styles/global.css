@@ -14,8 +14,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* and a few freckles in the paper, scrolling with it: two sparse tiles of odd sizes, so they
-   don't line up into a visible repeat (warm brown in light, pale in dark) */
+/* freckles in the paper: two sparse tiles of odd sizes, so they don't visibly repeat */
 body {
   background-image: url('../assets/flecks-light-a.svg'), url('../assets/flecks-light-b.svg');
   background-position: 0 0, 97px 151px;
@@ -81,8 +80,7 @@ main:focus { outline: none; }
 @media (max-width: 600px), (max-height: 500px) {
   .section { padding-top: 120px; }
 }
-/* narrower screens: less room under a section, too (the rows stack, so there's no wide ending to
-   balance) */
+/* narrower screens: less room under a section, too */
 @media (max-width: 860px) {
   .section { padding-bottom: 64px; }
 }
