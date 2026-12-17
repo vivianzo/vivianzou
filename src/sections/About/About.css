@@ -90,6 +90,10 @@
 /* (it's given focus when the bundle is untied, so it's announced; no ring, as it's not
    something to press) */
 .about__line:focus { outline: none; }
+/* tied, on narrow screens, the line ends just under the bundle (--tied-h, from bundle.ts); the
+   pegs past it don't take the pointer, so they can't cover what's below */
+.about__stage:not(.is-untied) .about__line { max-height: var(--tied-h, none); }
+.about__stage:not(.is-untied) .about__peg { pointer-events: none; }
 .about__peg { position: relative; }
 .about__photo {
   position: relative;
@@ -157,7 +161,7 @@
 }
 @media (max-width: 600px) {
   .about { --ph: clamp(78px, (100vw - 110px) / 3.1, 130px); }
-  .about__stage { padding-top: 120px; }
+  .about__stage { padding-top: 104px; }
   .about__head { min-height: 0; }
   .about__mark { display: none; }
   .about__intro { max-width: none; }

@@ -150,6 +150,9 @@ function frame(now: number) {
   raf = drawn === target ? 0 : requestAnimationFrame(frame)
 }
 
+/** How far above the screen the head skips to (see kick()). */
+const UNSEEN_MARGIN = 160
+
 function kick() {
   if (!curve) return
   aim()
@@ -159,6 +162,16 @@ function kick() {
       draw()
     }
     return
+  }
+  // (after a reload or a jump down the page, skip what's above the screen rather than drawing it on)
+  if (drawn < target) {
+    let i = indexAt(curve, drawn)
+    while (i < curve.y.length - 1 && curve.y[i] < scrollY - UNSEEN_MARGIN) i++
+    const unseen = Math.min(target, curve.s[i])
+    if (unseen > drawn) {
+      drawn = unseen
+      draw()
+    }
   }
   if (!raf && drawn !== target) {
     last = performance.now()

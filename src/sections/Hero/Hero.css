@@ -4,7 +4,7 @@
 .hero__content .t-lead { text-shadow: 0 0 10px var(--color-bg-page), 0 0 4px var(--color-bg-page); }
 /* tall, narrow screens: centred in the paper above the (taller) mountains */
 @media (max-width: 860px) and (max-aspect-ratio: 4/5) {
-  .hero__content { padding-block: 76px calc(34svh - 40px); }
+  .hero__content { padding-block: 76px calc(44svh - 100px); }
 }
 /* a phone on its side: the words up top, clear of the mountains */
 @media (max-height: 500px) {

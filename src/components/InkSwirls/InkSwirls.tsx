@@ -55,6 +55,8 @@ export default function InkSwirls({ paintings = HERO_PAINTINGS, layers = SWIRLS,
   const stillRef = useRef<HTMLDivElement>(null)
   const [fallback, setFallback] = useState(false)
   const [ink, setInk] = useState<Ink | null>(null)
+  // the still fallback's size, for layouts that depend on its shape
+  const [stillBox, setStillBox] = useState<{ w: number; h: number } | null>(null)
   const engineRef = useRef<Engine | null>(null)
   const setup = useRef({ paintings, layers, colors, strength })
   const theme = useTheme()
@@ -69,6 +71,14 @@ export default function InkSwirls({ paintings = HERO_PAINTINGS, layers = SWIRLS,
     if (fallback) setInk(next)
     else engineRef.current?.setInk(next.inkColors, next.inkStrength)
   }, [theme, fallback])
+
+  useEffect(() => {
+    const el = stillRef.current
+    if (!fallback || !el) return
+    const ro = new ResizeObserver(([e]) => setStillBox({ w: e.contentRect.width, h: e.contentRect.height }))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [fallback])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -136,9 +146,13 @@ export default function InkSwirls({ paintings = HERO_PAINTINGS, layers = SWIRLS,
           ))}
         </svg>
         {ink &&
+          stillBox &&
+          stillBox.w > 0 &&
+          stillBox.h > 0 &&
           laid.map((s, i) => {
             // rect() in percent of the box: left/top/width
-            const [x, y, w] = s.rect(100, 100, 1)
+            const [px, py, pw] = s.rect(stillBox.w, stillBox.h, 1)
+            const [x, y, w] = [(px / stillBox.w) * 100, (py / stillBox.h) * 100, (pw / stillBox.w) * 100]
             return <img key={i} src={paintings[s.image]} alt="" style={{ position: 'absolute', left: `${x}%`, top: `${y}%`, width: `${w}%`, filter: `url(#${filters[i].id})` }} />
           })}
       </div>

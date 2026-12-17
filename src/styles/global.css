@@ -14,6 +14,13 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* freckles in the paper: two sparse tiles of odd sizes, so they don't visibly repeat */
+body {
+  background-image: url('../assets/flecks-light-a.svg'), url('../assets/flecks-light-b.svg');
+  background-position: 0 0, 97px 151px;
+}
+:root[data-theme='dark'] body { background-image: url('../assets/flecks-dark-a.svg'), url('../assets/flecks-dark-b.svg'); }
+
 /* paper grain over everything (colour and strength per theme: tokens.css) */
 body::after {
   content: '';
@@ -72,6 +79,10 @@ main:focus { outline: none; }
 /* phones, and phones on their side: less of the screen goes to space above each section */
 @media (max-width: 600px), (max-height: 500px) {
   .section { padding-top: 120px; }
+}
+/* narrower screens: less room under a section, too */
+@media (max-width: 860px) {
+  .section { padding-bottom: 64px; }
 }
 
 /* below the hero the thread runs behind the words, the pictures and 作品 */
