@@ -76,7 +76,8 @@ export const TUNE = {
   maxSpeed: 1800,
 }
 
-const RENDER_SCALE = 0.6 // canvas px per CSS px; the ink is soft, so this doesn't show
+// canvas px per CSS px: half the screen's pixels, between 0.6 and 1 (the art has no finer detail)
+const renderScale = () => Math.min(1, Math.max(0.6, devicePixelRatio * 0.5))
 const MIN_SCALE = 0.3
 const SIM_CELL = 8 // CSS px per simulation cell
 const IDLE_AFTER = 6000 // ms without stirring before dropping to 30fps
@@ -196,7 +197,10 @@ export class InkSwirls {
   private running = false
   private visible = true
   private lost = false
-  private scale = RENDER_SCALE
+  private scale = renderScale()
+  /** The highest scale to climb back to, just under one that ran slow (so it doesn't flicker). */
+  private ceiling = 1
+  private dpr: MediaQueryList | null = null
   private cssW = 1
   private cssH = 1
   /** s: the flow's own clock, which slows to a stop while the swirls rest. */
@@ -231,12 +235,14 @@ export class InkSwirls {
     canvas.addEventListener('webglcontextrestored', this.onRestored)
     addEventListener('pointermove', this.onMove, { passive: true })
     document.documentElement.addEventListener('pointerleave', this.onLeave)
+    this.watchDpr()
   }
 
   /** Match the canvas's CSS size. Call when it changes. */
   resize(w: number, h: number) {
     this.cssW = Math.max(1, w)
     this.cssH = Math.max(1, h)
+    this.scale = Math.min(this.scale, renderScale())
     const cw = Math.round(this.cssW * this.scale)
     const ch = Math.round(this.cssH * this.scale)
     // assigning the size clears the canvas, even to the same value: only when it changes,
@@ -297,6 +303,7 @@ export class InkSwirls {
   destroy() {
     this.stop()
     removeEventListener('pointermove', this.onMove)
+    this.dpr?.removeEventListener('change', this.onDpr)
     document.documentElement.removeEventListener('pointerleave', this.onLeave)
     this.canvas.removeEventListener('webglcontextlost', this.onLost)
     this.canvas.removeEventListener('webglcontextrestored', this.onRestored)
@@ -309,6 +316,19 @@ export class InkSwirls {
   private onMove = (e: PointerEvent) => {
     this.pointer = { x: e.clientX, y: e.clientY }
     if (this.resting && this.visible) this.start()
+  }
+
+  // the window moved to a screen with a different pixel ratio
+  private watchDpr() {
+    this.dpr?.removeEventListener('change', this.onDpr)
+    this.dpr = matchMedia(`(resolution: ${devicePixelRatio}dppx)`)
+    this.dpr.addEventListener('change', this.onDpr)
+  }
+
+  private onDpr = () => {
+    this.watchDpr()
+    this.scale = Math.min(renderScale(), this.ceiling)
+    this.resize(this.cssW, this.cssH)
   }
 
   private onLeave = () => {
@@ -530,11 +550,13 @@ export class InkSwirls {
       this.slow = 0
     }
     if (this.slow > 20 && this.scale > MIN_SCALE) {
-      this.scale = Math.max(MIN_SCALE, this.scale - 0.1)
+      this.ceiling = Math.max(MIN_SCALE, Math.round(this.scale * 10 - 1) / 10)
+      // (from above the old fixed 0.6, straight back to it)
+      this.scale = this.scale > 0.6 ? 0.6 : this.ceiling
       this.slow = 0
       this.resize(this.cssW, this.cssH)
-    } else if (this.fast > 600 && this.scale < RENDER_SCALE) {
-      this.scale = Math.min(RENDER_SCALE, this.scale + 0.1)
+    } else if (this.fast > 600 && this.scale < Math.min(renderScale(), this.ceiling)) {
+      this.scale = Math.min(renderScale(), this.ceiling, Math.round(this.scale * 10 + 1) / 10)
       this.fast = 0
       this.resize(this.cssW, this.cssH)
     }
