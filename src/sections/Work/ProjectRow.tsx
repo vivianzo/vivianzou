@@ -37,7 +37,18 @@ export default function ProjectRow({ project: p, index }: { project: Project; in
     >
       {/* the knot sits beside the picture, not in it, so it blends with the page like the thread */}
       <div className="project__media">
-        <div className={`project__thumb project__thumb--${WASHES[index % WASHES.length]}`}>{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
+        {p.shots && p.href ? (
+          // (the same link as "View project", for the pointer only)
+          <a className="project__thumb project__shots" href={p.href} tabIndex={-1} aria-hidden>
+            {p.shots.slice(0, 3).map((src) => (
+              <span key={src} className="project__shot">
+                <img src={src} alt="" loading="lazy" decoding="async" />
+              </span>
+            ))}
+          </a>
+        ) : (
+          <div className={`project__thumb project__thumb--${WASHES[index % WASHES.length]}`}>{p.image && <img src={p.image} alt="" loading="lazy" />}</div>
+        )}
         <div
           className={`project__knot${swaying ? ' is-swaying' : ''}`}
           data-side={knot.side}
@@ -57,7 +68,7 @@ export default function ProjectRow({ project: p, index }: { project: Project; in
         <p className="t-label project__tags">{p.tags.join(' · ')}</p>
         {p.href && (
           <a className="t-small project__link" href={p.href} aria-describedby={`project-${number}`}>
-            View project<span aria-hidden> →</span>
+            View project<span aria-hidden>→</span>
           </a>
         )}
       </div>
