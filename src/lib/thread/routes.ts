@@ -206,20 +206,19 @@ export const SECTIONS: Section[] = [
       const x0 = b.left + stage.inX
       // (bent as About's own stretch bends, so the two meet without a kink)
       const bend = { x: b.left + stage.bend.x, y: b.top + stage.bend.y, w: 0.8 }
-      // (and out through the very points About's own stretch ends with, from just above the bottom
-      // edge to one step past it: the same curve through the same points, so the two lines are one
-      // across the edge, and Contact's next point is the one About's curves on toward)
+      // (and out through the points About's own stretch ends with, a step above its bottom edge to
+      // a step past it, on toward Contact's first point as that does, so the two are one curve there)
       const exit = stage.exit.map((q) => ({ ...q, x: b.left + q.x, y: b.top + q.y }))
       const bundle = Math.min(exit[0].y - 1, Math.max(bend.y + 1, b.top + stage.bundleY))
       return {
-        points: [{ x: x0, y: b.top, w: 0.8 }, bend, { x: bend.x, y: bundle, w: 0.8 }, ...exit.slice(0, 4)],
+        points: [{ x: x0, y: b.top, w: 0.8 }, bend, { x: bend.x, y: bundle, w: 0.8 }, ...exit],
         // (Contact's layer takes over from the point before the bottom edge: it only shows
         // below that edge, and About's own stretch only above it, so they meet on the one line)
-        marks: { aboutIn: 0, aboutOut: 4 },
+        marks: { aboutIn: 0, aboutOut: 3 },
         spans: [
           { from: 0, to: 2, set: arriveBundle },
-          { from: 2, to: 5, set: leaveBundle },
-          { from: 5, to: 6, set: passBundle },
+          { from: 2, to: 4, set: leaveBundle },
+          { from: 4, to: 5, set: passBundle },
         ],
       }
     },
