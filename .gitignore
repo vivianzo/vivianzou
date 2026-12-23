@@ -23,3 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 *.tsbuildinfo
+
+# original photos (full size, with camera metadata): `npm run photos` makes the web copies
+/photos/

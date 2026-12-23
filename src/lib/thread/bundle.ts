@@ -97,7 +97,13 @@ const LOOSE_END = 70
  * stage's bottom edge, where it's cut off (see About.css).
  */
 export function leaving(width: number) {
-  return matchMedia('(max-width: 860px)').matches ? { x: width * 0.84, dx: -12, dy: 50 } : { x: exitAt ?? width * 0.09, dx: 18, dy: 50 }
+  if (matchMedia('(max-width: 860px)').matches) return { x: width * 0.84, dx: -12, dy: 50 }
+  const x = exitAt ?? width * 0.09
+  // (left of where Contact's first loop comes down, 119px across its board, scaled as routes.ts
+  // scales it, it heads straight down, so it bends only one way on into it, tied or hanging)
+  const c = document.querySelector('#contact')?.getBoundingClientRect()
+  const s = c ? Math.min(c.width / 1440, c.height / 900) : Math.min(1, width / 1440)
+  return { x, dx: x < 119 * s - 10 ? 0 : 18, dy: 50 }
 }
 /** Where it leaves on wide screens when the last row ends on the left (see measureBundle()). */
 let exitAt: number | null = null
@@ -140,15 +146,19 @@ type Geometry = {
   knot: { x: number; y: number }
   photos: Rider[]
   paths: Map<string, SVGPathElement>
+  /** The length of its last step, on past the stage's bottom edge. */
+  lastStep: number
 }
 
 let g: Geometry | null = null
 /**
- * How far the thread has come down into the stage to the bundle (0 to 1), how far on down past it,
+ * How far the thread has come down into the stage to the bundle (0 to 1), how far on down past it
+ * (and through its step past the stage's bottom edge),
  * and how far the bundle has come undone.
  */
 let arrived = 1
 let left = 1
+let past = 1
 let undone = 0
 let untying = 0
 /** Where along the line the photos are picked up from the stack. */
@@ -425,7 +435,7 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const bowAt = cuts[4]
   const far = Math.max(bowAt, n - 1 - bowAt)
   const lets = Float32Array.from({ length: n }, (_, j) => UNWIND_FROM + (1 - UNWIND_FROM - UNRAVEL) * (Math.abs(j - bowAt) / far) ** 0.8)
-  g = { h: H, tied: resample(tied, tiedCuts, counts), hang: hung, cuts, lets, rail, knot: k, photos, paths }
+  g = { h: H, tied: resample(tied, tiedCuts, counts), hang: hung, cuts, lets, rail, knot: k, photos, paths, lastStep: Math.hypot(out.dx, out.dy) }
   pickAt = pick
   drawnFor = ''
   placedFor = -1
@@ -457,6 +467,12 @@ export function leaveBundle(p: number) {
   render()
 }
 
+/** And this far (0 to 1) through the one step on past that edge, where its tip crosses into Contact. */
+export function passBundle(p: number) {
+  past = p
+  render()
+}
+
 /** Untie the bundle: the bow is pulled, the thread unravels into the line, and the photos ride out. */
 export function untieBundle() {
   if (undone > 0 || untying) return
@@ -483,7 +499,7 @@ export function untieBundle() {
 function render() {
   if (!g) return
   // (the thread is drawn again only if it has moved)
-  const key = `${undone.toFixed(4)} ${arrived.toFixed(4)} ${left.toFixed(4)}`
+  const key = `${undone.toFixed(4)} ${arrived.toFixed(4)} ${left.toFixed(4)} ${past.toFixed(4)}`
   if (key !== drawnFor) {
     drawnFor = key
     drawThread(undone)
@@ -535,7 +551,13 @@ function drawThread(p: number) {
   for (const [name, i] of PASSES) {
     // (its end draws on down to Contact as you scroll on past the bundle)
     // (and once it's all drawn, it runs on at full width into the page's thread)
-    const d = name === 'tail' && left < 1 ? piece(i, s(4) + LOOSE_END + Math.max(0, s(5) - s(4) - LOOSE_END) * left) : piece(i)
+    // (its tip reaches the bottom edge as the page's thread does, then crosses it with that
+    // thread's, the step past the edge, so the two tips draw as one across the edge)
+    const edge = s(5) - g!.lastStep
+    const d =
+      name === 'tail' && (left < 1 || past < 1)
+        ? piece(i, left < 1 ? s(4) + LOOSE_END + Math.max(0, edge - s(4) - LOOSE_END) * left : edge + (s(5) - edge) * past)
+        : piece(i)
     set(name, d, 1 - behind)
     set(name + '-behind', d, behind)
   }
@@ -595,7 +617,7 @@ function drop(paths = g?.paths) {
 export function dropBundle() {
   cancelAnimationFrame(untying)
   untying = 0
-  arrived = left = 1
+  arrived = left = past = 1
   undone = 0
   drop()
 }
