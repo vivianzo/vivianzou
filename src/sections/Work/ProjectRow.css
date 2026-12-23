@@ -21,6 +21,45 @@
 .project__thumb--celadon { background: color-mix(in srgb, var(--color-surface-card) 86%, #8fa58a); }
 .project__thumb--indigo { background: color-mix(in srgb, var(--color-surface-card) 88%, #5d6f93); }
 .project__thumb--ochre { background: color-mix(in srgb, var(--color-surface-card) 86%, #c49a55); }
+/* screens fanned in place of the picture (Final board, Birdie & Claire): positioned as in the
+   mock's 420 × 260 frame, the front one running past its bottom */
+.project__shots { display: block; background: none; border-radius: 0; color: inherit; }
+.project__shot {
+  --r: 0deg;
+  position: absolute;
+  width: 71.43%;
+  aspect-ratio: 300 / 195;
+  overflow: hidden;
+  border: 1px solid #d6ccc2;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 3px 6px rgb(58 48 42 / 0.12), 0 18px 36px -4px rgb(58 48 42 / 0.22);
+  rotate: var(--r);
+  transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), rotate 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+}
+.project__shot > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.project__shot:nth-child(1) { --r: -6deg; left: 3.67%; top: 21.6%; }
+.project__shot:nth-child(2) { left: 16.67%; top: 5.77%; }
+.project__shot:nth-child(3) { --r: -5deg; left: 32.36%; top: 28.35%; }
+/* pointed at, they fan apart a little and lift; pressed, they settle back */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .project__shots:hover .project__shot { box-shadow: 0 6px 12px rgb(58 48 42 / 0.14), 0 26px 48px -6px rgb(58 48 42 / 0.28); }
+  .project__shots:hover .project__shot:nth-child(1) { --r: -9deg; translate: -14px 6px; }
+  .project__shots:hover .project__shot:nth-child(2) { translate: 0 -10px; }
+  .project__shots:hover .project__shot:nth-child(3) { --r: -3deg; translate: 14px -4px; }
+  .project__shots:active .project__shot:nth-child(n) { --r: 0deg; translate: 0 0; transition-duration: 0.15s; }
+  .project__shots:active .project__shot:nth-child(1) { --r: -6deg; }
+  .project__shots:active .project__shot:nth-child(3) { --r: -5deg; }
+}
+/* the link beside it answers the picture's hover */
+.project__link > span { display: inline-block; margin-left: 0.3em; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .project__link > span { transition: translate 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+  .project:has(.project__shots:hover) .project__link > span,
+  .project__link:hover > span { translate: 4px 0; }
+}
+:root[data-theme='dark'] .project__shot { border-color: rgb(244 235 224 / 0.14); box-shadow: 0 3px 6px rgb(0 0 0 / 0.3), 0 18px 36px -4px rgb(0 0 0 / 0.45); }
+
 /* the words are lifted over the thread, which runs behind them */
 .project__info { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 .project__info > * { margin: 0; }
