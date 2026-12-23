@@ -204,32 +204,22 @@ export const SECTIONS: Section[] = [
       const stage = measureBundle(from ? { x: from.x - b.left, y: from.y - b.top } : { x: b.width * 0.3, y: 0 })
       if (!stage) return { points: [] }
       const x0 = b.left + stage.inX
-      const x1 = b.left + stage.outX
-      const out = leaving(b.width)
       // (bent as About's own stretch bends, so the two meet without a kink)
       const bend = { x: b.left + stage.bend.x, y: b.top + stage.bend.y, w: 0.8 }
-      const bottom = b.top + b.height
-      const bundle = Math.min(bottom - 2, Math.max(bend.y + 1, b.top + stage.bundleY))
+      // (and out through the very points About's own stretch ends with, from just above the bottom
+      // edge to one step past it: the same curve through the same points, so the two lines are one
+      // across the edge, and Contact's next point is the one About's curves on toward)
+      const exit = stage.exit.map((q) => ({ ...q, x: b.left + q.x, y: b.top + q.y }))
+      const bundle = Math.min(exit[0].y - 1, Math.max(bend.y + 1, b.top + stage.bundleY))
       return {
-        points: [
-          { x: x0, y: b.top, w: 0.8 },
-          bend,
-          { x: bend.x, y: bundle, w: 0.8 },
-          // (into the bottom edge as About's own stretch leaves it, so Contact's carries on from
-          // it without a kink)
-          { x: x1 + out.dx, y: Math.max(bundle + 1, bottom - out.dy), w: 0.8 },
-          { x: x1, y: bottom, w: 0.65 },
-          // (and one step on past it, as About's own stretch runs, so both draw their tips there
-          // together: see passBundle())
-          { x: x1 - out.dx, y: bottom + out.dy, w: 0.65 },
-        ],
+        points: [{ x: x0, y: b.top, w: 0.8 }, bend, { x: bend.x, y: bundle, w: 0.8 }, ...exit.slice(0, 4)],
         // (Contact's layer takes over from the point before the bottom edge: it only shows
         // below that edge, and About's own stretch only above it, so they meet on the one line)
-        marks: { aboutIn: 0, aboutOut: 3 },
+        marks: { aboutIn: 0, aboutOut: 4 },
         spans: [
           { from: 0, to: 2, set: arriveBundle },
-          { from: 2, to: 4, set: leaveBundle },
-          { from: 4, to: 5, set: passBundle },
+          { from: 2, to: 5, set: leaveBundle },
+          { from: 5, to: 6, set: passBundle },
         ],
       }
     },
