@@ -4,10 +4,15 @@
   --photo-shadow: 0 6px 14px rgb(59 48 41 / 0.14);
   --photo-glow: color-mix(in srgb, var(--color-ribbon) 38%, transparent);
   --photo-glow-dim: color-mix(in srgb, var(--color-ribbon) 14%, transparent);
-  /* a print's height (portrait), whatever fits two rows of five on the stage, side to side and top to bottom */
-  --ph: clamp(84px, min((100svh - 540px) / 2, (min(100vw, 1128px) - 420px) / 4.7), 200px);
   /* how far 关于 sits out in the right margin, as far as that allows (as for 作品 in Work) */
   --mark-out: calc(5px + clamp(0px, (100vw - 1128px) / 2 - 57px, 94px));
+  /* the line reaches this far into the left margin (leaving the thread 130px to turn down to
+     Contact past the last row), and keeps this clear of 关于 on the right */
+  --spill: clamp(0px, (100vw - 1128px) / 2 - 106px, 120px);
+  --line-pad: max(24px, 148px - var(--mark-out));
+  /* a print's height (portrait): whatever fits a row of five across the line, three of them
+     landscape (the stage grows if two rows are taller than the screen) */
+  --ph: clamp(84px, min((100svh - 300px) / 2, (min(100vw, 1128px) - 48px + var(--spill) - var(--line-pad) - 210px) / 4.96), 190px);
   /* (the stage below has the height and padding, not the section) */
   min-height: 0;
   padding: 0;
@@ -110,7 +115,8 @@
 .about__photo--landscape .about__print { width: calc(var(--ph) * 1.12); height: calc(var(--ph) * 0.84); background: #cfbfb0; }
 .about__peg:nth-child(3n) .about__print { background: #ddd0c3; }
 .about__print img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.about__photo figcaption { padding: 7px 2px 9px; font-size: 12px; line-height: 1.25; color: var(--sand-taupe); }
+/* (a long caption wraps to the print's width rather than widening it) */
+.about__photo figcaption { width: 0; min-width: 100%; box-sizing: border-box; padding: 7px 2px 9px; font-size: 12px; line-height: 1.25; color: var(--sand-taupe); }
 /* a little knot clips each photo to the line */
 .about__pin { position: absolute; z-index: 4; top: -13px; left: 50%; width: 30px; height: 30px; margin-left: -15px; }
 
@@ -143,7 +149,7 @@
 
 /* 关于 runs down beside the first row: keep the photos clear of whatever of it reaches in */
 @media (min-width: 861px) {
-  .about__line { padding-right: max(24px, calc(124px - var(--mark-out) + 24px)); }
+  .about__line { margin-left: calc(max(0px, (100vw - 1128px) / 2) + 24px - var(--spill)); margin-right: max(0px, (100vw - 1128px) / 2); padding-left: 0; padding-right: var(--line-pad); max-width: none; }
 }
 @media (max-width: 860px) {
   .about { --ph: clamp(84px, (100vw - 150px) / 3.6, 150px); }

@@ -1,4 +1,4 @@
-import { arriveBundle, leaveBundle, leaving, measureBundle } from './bundle'
+import { arriveBundle, leaveBundle, leaving, measureBundle, passBundle } from './bundle'
 import { MOUNTAIN_ART, HERO, SKY_DROP } from './heroTrace'
 import type { Pt } from './ribbon'
 
@@ -204,28 +204,21 @@ export const SECTIONS: Section[] = [
       const stage = measureBundle(from ? { x: from.x - b.left, y: from.y - b.top } : { x: b.width * 0.3, y: 0 })
       if (!stage) return { points: [] }
       const x0 = b.left + stage.inX
-      const x1 = b.left + stage.outX
-      const out = leaving(b.width)
       // (bent as About's own stretch bends, so the two meet without a kink)
       const bend = { x: b.left + stage.bend.x, y: b.top + stage.bend.y, w: 0.8 }
-      const bottom = b.top + b.height
-      const bundle = Math.min(bottom - 2, Math.max(bend.y + 1, b.top + stage.bundleY))
+      // (and out through the points About's own stretch ends with, a step above its bottom edge to
+      // a step past it, on toward Contact's first point as that does, so the two are one curve there)
+      const exit = stage.exit.map((q) => ({ ...q, x: b.left + q.x, y: b.top + q.y }))
+      const bundle = Math.min(exit[0].y - 1, Math.max(bend.y + 1, b.top + stage.bundleY))
       return {
-        points: [
-          { x: x0, y: b.top, w: 0.8 },
-          bend,
-          { x: bend.x, y: bundle, w: 0.8 },
-          // (into the bottom edge as About's own stretch leaves it, so Contact's carries on from
-          // it without a kink)
-          { x: x1 + out.dx, y: Math.max(bundle + 1, bottom - out.dy), w: 0.8 },
-          { x: x1, y: bottom, w: 0.65 },
-        ],
+        points: [{ x: x0, y: b.top, w: 0.8 }, bend, { x: bend.x, y: bundle, w: 0.8 }, ...exit],
         // (Contact's layer takes over from the point before the bottom edge: it only shows
         // below that edge, and About's own stretch only above it, so they meet on the one line)
         marks: { aboutIn: 0, aboutOut: 3 },
         spans: [
           { from: 0, to: 2, set: arriveBundle },
           { from: 2, to: 4, set: leaveBundle },
+          { from: 4, to: 5, set: passBundle },
         ],
       }
     },
@@ -237,7 +230,7 @@ export const SECTIONS: Section[] = [
     // comes in at a slant from About, into the first loop's left side. On narrower screens the
     // words are at the top, so it goes round them on the right first, and the loops spread across
     // the width below them
-    build: (b) => {
+    build: (b, prev) => {
       const narrow = matchMedia('(max-width: 860px)').matches
       // the board's frame (1440 × 900) to the section, scaled evenly so the loops keep their shape
       // (and by its height too, so on a wide, short screen the end stays inside it)
@@ -246,11 +239,14 @@ export const SECTIONS: Section[] = [
         narrow ? { x: b.left + b.width * 0.06 + (x - 119) * s, y: b.top + 300 + (y - 132) * s } : { x: b.left + x * s, y: b.top + y * s }
       // (x, y on the board, and the ribbon's width there: 20px at its widest, narrower where it twists)
       const points: Pt[] = CONTACT_LINE.slice(narrow ? 0 : 6).map(([x, y, w]) => ({ ...at(x, y), w: Math.max(0.15, w / 26) }))
-      // (first, on as About's stretch leaves its bottom edge: see leaving() in bundle.ts)
-      const out = leaving(b.width)
-      const enter = { x: b.left + out.x - out.dx, y: b.top + out.dy, w: 0.65 }
-      if (narrow) points.unshift(enter, { x: b.left + b.width * 0.88, y: b.top + 110, w: 0.8 }, { x: b.left + b.width * 0.92, y: b.top + 240, w: 0.7 })
-      else points.unshift(enter)
+      // (About's route ends one step past its bottom edge, in here: see leaving() in bundle.ts. If
+      // it drew nothing, the thread comes in where About's would have)
+      const last = prev[prev.length - 1]
+      if (narrow) points.unshift({ x: b.left + b.width * 0.88, y: b.top + 110, w: 0.8 }, { x: b.left + b.width * 0.92, y: b.top + 240, w: 0.7 })
+      if (!last || last.y <= b.top) {
+        const out = leaving(b.width)
+        points.unshift({ x: b.left + out.x - out.dx, y: b.top + out.dy, w: 0.65 })
+      }
       // the petals fall about where it ends, once it's drawn there
       const hangs: Hang[] = []
       document.querySelectorAll<HTMLElement>('#contact .contact__petal').forEach((el, i) => {

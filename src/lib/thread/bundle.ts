@@ -97,7 +97,15 @@ const LOOSE_END = 70
  * stage's bottom edge, where it's cut off (see About.css).
  */
 export function leaving(width: number) {
-  return matchMedia('(max-width: 860px)').matches ? { x: width * 0.84, dx: -12, dy: 50 } : { x: exitAt ?? width * 0.09, dx: 18, dy: 50 }
+  const c = document.querySelector('#contact')?.getBoundingClientRect()
+  // (`next` is Contact's first point, from its top left, as routes.ts places it: About's line runs
+  // on to it too, unseen, so the two lines curve alike across the edge)
+  if (matchMedia('(max-width: 860px)').matches) return { x: width * 0.84, dx: -12, dy: 50, next: { x: (c?.width ?? width) * 0.88, y: 110 } }
+  const x = exitAt ?? width * 0.09
+  // (left of where Contact's first loop comes down, 119px across its board, scaled as routes.ts
+  // scales it, it heads straight down, so it bends only one way on into it, tied or hanging)
+  const s = c ? Math.min(c.width / 1440, c.height / 900) : Math.min(1, width / 1440)
+  return { x, dx: x < 119 * s - 10 ? 0 : 18, dy: 50, next: { x: 119 * s, y: 216 * s } }
 }
 /** Where it leaves on wide screens when the last row ends on the left (see measureBundle()). */
 let exitAt: number | null = null
@@ -140,15 +148,18 @@ type Geometry = {
   knot: { x: number; y: number }
   photos: Rider[]
   paths: Map<string, SVGPathElement>
+  /** The length of its last step, on past the stage's bottom edge. */
+  lastStep: number
 }
 
 let g: Geometry | null = null
 /**
- * How far the thread has come down into the stage to the bundle (0 to 1), how far on down past it,
- * and how far the bundle has come undone.
+ * How far the thread has come down into the stage to the bundle (0 to 1), how far on down past it
+ * to the stage's bottom edge, and through its step past that, and how far the bundle has come undone.
  */
 let arrived = 1
 let left = 1
+let past = 1
 let undone = 0
 let untying = 0
 /** Where along the line the photos are picked up from the stack. */
@@ -206,7 +217,7 @@ function pieceLengths(points: Pt[], cuts: number[]) {
  * and its first bend, where it leaves, and the top of the bundle; or null if About isn't on the
  * page (or has nothing to thread).
  */
-export function measureBundle(enter: { x: number; y: number }): { inX: number; outX: number; bend: Pt; bundleY: number } | null {
+export function measureBundle(enter: { x: number; y: number }): { inX: number; bend: Pt; bundleY: number; exit: Pt[] } | null {
   const stage = document.querySelector<HTMLElement>('#about .about__stage')
   const pegs = [...document.querySelectorAll<HTMLElement>('#about .about__peg')]
   const paths = new Map([...document.querySelectorAll<SVGPathElement>('#about [data-piece]')].map((p) => [p.dataset.piece!, p]))
@@ -250,7 +261,8 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const tiedH = narrow && lineEl ? `${Math.ceil(cy + hh + 40 - (lineEl.getBoundingClientRect().top - sr.top))}px` : ''
   if (stage.style.getPropertyValue('--tied-h') !== tiedH) stage.style.setProperty('--tied-h', tiedH)
   stage.classList.toggle('is-untied', undone > 0 || untying > 0)
-  const H = stage.offsetHeight
+  // (not rounded, so its bottom edge is exactly where Contact's top is)
+  const H = stage.getBoundingClientRect().height
   const button = document.querySelector<HTMLElement>('#about .about__untie')
   // it leaves under the photos, for Contact (on wide screens, under the last row's end if that's
   // further left)
@@ -261,6 +273,13 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   exitAt = !narrow && rows.length % 2 === 0 ? Math.max(W * 0.06, Math.min(W * 0.09, dropAt(Math.min(...last.map((b) => b.x)) - 50, -1) - 16)) : null
   const out = leaving(W)
   const outX = out.x
+  // (tied or hanging, it ends the same way: in to a step above the bottom edge, through the edge,
+  // to a step past it, toward Contact's first point (see leaving()). Those four points alone shape
+  // the curve across the edge, so it's the same curve however it hangs, and the page's thread runs
+  // through them too)
+  const exit = [-1, 0, 1].map((k) => ({ x: outX - out.dx * k, y: H + out.dy * k, w: 0.65 }))
+  const next = { x: out.next.x, y: H + out.next.y, w: 0.65 }
+  const tail = sampleCurve([...exit, next])
   // it comes in partway across and sweeps down and left into the margin, clear of the heading
   // (the margin as Work's: a little left of the container). It crosses the top edge on the line
   // from where Work left it to its first bend, so the page's thread and this meet without a kink
@@ -326,10 +345,11 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   hang.push({ x: dropX, y: end.y + 40, w: 0.6 })
   hang.push({ x: dropX, y: area.b - 10, w: 0.6 })
   // and round to where it leaves in one arc (narrowing to Contact's width where they meet)
-  hang.push(...sweepTo(hang[hang.length - 1], { x: outX, y: H }, out))
-  hang.push({ x: outX - out.dx, y: H + out.dy, w: 0.65 })
+  hang.push(...sweepTo(hang[hang.length - 1], exit[0], out), { ...exit[1] }, { ...exit[2] })
   // the cuts: approach | first row | the turns (and any rows between) | last row | tail
   hangCuts.push(hang.length - 1)
+  // (and on, unseen, to Contact's first point)
+  hang.push({ ...next })
   // and it keeps clear of 关于 and its seal, where they come down beside the photos
   const mark = document.querySelector('#about .about__mark')?.getBoundingClientRect()
   if (mark && mark.width) {
@@ -370,14 +390,16 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
     { x: k.x + 16 * s, y: k.y + 118 * s, w: 0.7 },
     { x: k.x + 40 * s, y: k.y + 176 * s, w: 0.75 },
     // then over to where it leaves in one wide sweep, not a corner, arriving as it leaves
-    ...sweepTo({ x: k.x + 40 * s, y: k.y + 176 * s }, { x: outX, y: H }, out),
-    { x: outX - out.dx, y: H + out.dy, w: 0.65 },
+    ...sweepTo({ x: k.x + 40 * s, y: k.y + 176 * s }, exit[0], out),
+    { ...exit[1] },
+    { ...exit[2] },
+    { ...next },
   ]
   const o = words ? 1 : 0
   const e = entry.length - 2
   // (it goes behind and comes back out at the far points of the turns, clear of the photos, so
   // where it changes over doesn't show)
-  const tiedCuts = [0, 3 + e + o, 6 + e + o, 8 + e + o, 11 + e + o, tied.length - 1]
+  const tiedCuts = [0, 3 + e + o, 6 + e + o, 8 + e + o, 11 + e + o, tied.length - 2]
 
   // as many points in each piece of the one as in its match in the other
   const lt = pieceLengths(tied, tiedCuts)
@@ -425,7 +447,8 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
   const bowAt = cuts[4]
   const far = Math.max(bowAt, n - 1 - bowAt)
   const lets = Float32Array.from({ length: n }, (_, j) => UNWIND_FROM + (1 - UNWIND_FROM - UNRAVEL) * (Math.abs(j - bowAt) / far) ** 0.8)
-  g = { h: H, tied: resample(tied, tiedCuts, counts), hang: hung, cuts, lets, rail, knot: k, photos, paths }
+  const lastStep = tail.s[tail.at[2]] - tail.s[tail.at[1]]
+  g = { h: H, tied: resample(tied, tiedCuts, counts), hang: hung, cuts, lets, rail, knot: k, photos, paths, lastStep }
   pickAt = pick
   drawnFor = ''
   placedFor = -1
@@ -442,7 +465,7 @@ export function measureBundle(enter: { x: number; y: number }): { inX: number; o
     button.hidden = undone > 0
   }
   render()
-  return { inX, outX, bend: entry[1], bundleY: cy - hh }
+  return { inX, bend: entry[1], bundleY: cy - hh, exit }
 }
 
 /** The thread has come this far (0 to 1) down from the stage's top edge to the bundle. */
@@ -454,6 +477,12 @@ export function arriveBundle(p: number) {
 /** The thread has come this far (0 to 1) on down from the bundle to the stage's bottom edge. */
 export function leaveBundle(p: number) {
   left = p
+  render()
+}
+
+/** And this far (0 to 1) through the one step on past that edge, where its tip crosses into Contact. */
+export function passBundle(p: number) {
+  past = p
   render()
 }
 
@@ -483,7 +512,7 @@ export function untieBundle() {
 function render() {
   if (!g) return
   // (the thread is drawn again only if it has moved)
-  const key = `${undone.toFixed(4)} ${arrived.toFixed(4)} ${left.toFixed(4)}`
+  const key = `${undone.toFixed(4)} ${arrived.toFixed(4)} ${left.toFixed(4)} ${past.toFixed(4)}`
   if (key !== drawnFor) {
     drawnFor = key
     drawThread(undone)
@@ -535,7 +564,12 @@ function drawThread(p: number) {
   for (const [name, i] of PASSES) {
     // (its end draws on down to Contact as you scroll on past the bundle)
     // (and once it's all drawn, it runs on at full width into the page's thread)
-    const d = name === 'tail' && left < 1 ? piece(i, s(4) + LOOSE_END + Math.max(0, s(5) - s(4) - LOOSE_END) * left) : piece(i)
+    // (its tip reaches the bottom edge as the page's thread does, and crosses it with that one's)
+    const edge = s(5) - g!.lastStep
+    const d =
+      name === 'tail' && (left < 1 || past < 1)
+        ? piece(i, left < 1 ? s(4) + LOOSE_END + Math.max(0, edge - s(4) - LOOSE_END) * left : edge + (s(5) - edge) * past)
+        : piece(i)
     set(name, d, 1 - behind)
     set(name + '-behind', d, behind)
   }
@@ -595,7 +629,7 @@ function drop(paths = g?.paths) {
 export function dropBundle() {
   cancelAnimationFrame(untying)
   untying = 0
-  arrived = left = 1
+  arrived = left = past = 1
   undone = 0
   drop()
 }
